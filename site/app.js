@@ -336,12 +336,25 @@ function coursePage(course) {
     '<p class="site-foot">Web Foundations · Giáo trình lập trình web tiếng Việt</p>';
 }
 
+function setupExtensions(entries) {
+  const market = 'https://marketplace.visualstudio.com/items?itemName=';
+  return '<ul class="setup-extensions">' + entries.map(({ name, id, use, check, when }) =>
+    '<li><div class="setup-extension-head"><h4><a href="' + market + encodeURIComponent(id) +
+    '" target="_blank" rel="noopener noreferrer">' + esc(name) + '</a></h4><span>' + esc(when) +
+    '</span></div><p class="setup-id"><code>' + esc(id) + '</code></p><p>' + inline(use) +
+    '</p><p><strong>Thử</strong> · ' + inline(check) + '</p></li>').join('') + '</ul>';
+}
+
 function readingBlocks(blocks) {
   const elements = [];
   for (let index = 0; index < blocks.length; index++) {
     const block = blocks[index];
     if (block.type === 'text') elements.push('<p>' + inline(block.text) + '</p>');
     if (block.type === 'heading') elements.push('<h3>' + inline(block.text) + '</h3>');
+    if (block.type === 'setup-extensions') elements.push(setupExtensions(block.entries));
+    if (block.type === 'setup-links') elements.push('<ul class="setup-links" aria-label="Tài liệu chính thức">' +
+      block.items.map(([label, url]) => '<li><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(label) + '</a></li>').join('') + '</ul>');
     if (block.type === 'code') elements.push(codeBlock(block.label, block.text));
     if (block.type === 'step' || block.type === 'bullet') {
       const tag = block.type === 'step' ? 'ol' : 'ul';
@@ -354,8 +367,9 @@ function readingBlocks(blocks) {
       elements.push('<' + tag + start + '>' + items.map(item => '<li>' + inline(item) + '</li>').join('') + '</' + tag + '>');
     }
     if (block.type === 'table') elements.push(
-      '<div class="term-table"><table><thead><tr><th scope="col">Cú pháp hoặc thuật ngữ</th>' +
-      '<th scope="col">Tác dụng trong ví dụ</th></tr></thead><tbody>' +
+      '<div class="term-table"><table><thead><tr>' +
+      (block.headers ?? ['Cú pháp hoặc thuật ngữ', 'Tác dụng trong ví dụ']).map(label =>
+        '<th scope="col">' + esc(label) + '</th>').join('') + '</tr></thead><tbody>' +
       block.rows.map(row => '<tr>' + row.map(cell => '<td>' + inline(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>');
     if (block.type === 'image') elements.push(
       '<figure class="lesson-figure"><button type="button" data-expand aria-label="Phóng to hình minh họa"><img src="' +
@@ -435,24 +449,27 @@ function showExam(course, exam, signal) {
 }
 
 function lessonPage(course, lesson, quiz) {
+  const partId = (section, index) => section.id ?? 'part-' + index;
   return '<article class="lesson-article"><header class="lesson-hero"><div class="lesson-brow">' +
     '<div class="breadcrumb"><a href="' + href(course) + '">' + trackIcon(course) +
     esc(course.short) + '</a>' + icon('chevron') + '<span>Bài ' + lesson.id + ' / ' +
     course.lessons.length + '</span></div><div class="lesson-tools">' + bookmarkButton(course, lesson, true) +
     '<button type="button" class="icon-button" data-share aria-label="Sao chép liên kết bài học" title="Sao chép liên kết">' +
     icon('link') + '</button></div></div><h1 tabindex="-1">' + esc(lesson.title) + '</h1><p>' + inline(lesson.goal) +
-    '</p></header><div class="reading-navigation"><div class="reading-controls"><nav class="jump-links" aria-label="Đi đến phần trong bài">' +
+    '</p>' + (lesson.sections.some(section => section.id === 'setup')
+      ? '<button class="button button-secondary setup-jump" type="button" data-jump="setup">Cài đặt và extension ' + icon('down') + '</button>' : '') +
+    '</header><div class="reading-navigation"><div class="reading-controls"><nav class="jump-links" aria-label="Đi đến phần trong bài">' +
     lesson.sections.map((section, i) =>
-      '<button type="button" data-jump="part-' + i + '">' + esc(section.title) + '</button>').join('') +
+      '<button type="button" data-jump="' + partId(section, i) + '">' + esc(section.title) + '</button>').join('') +
       '<button type="button" data-jump="exercises">Bài tập</button></nav>' +
       '<button class="practice-jump" type="button" data-jump="practice">Thực hành ' + icon('down') + '</button></div>' +
       '<progress class="reading-meter" value="0" max="100" aria-label="Tiến độ đọc bài"></progress></div><div class="lesson-content">' +
-    lesson.sections.map((section, i) => '<section class="reading-part" id="part-' + i + '" aria-labelledby="heading-' + i +
+    lesson.sections.map((section, i) => '<section class="reading-part" id="' + partId(section, i) + '" aria-labelledby="heading-' + i +
       '"><h2 id="heading-' + i + '" tabindex="-1"><span aria-hidden="true">0' + (i + 1) + '</span>' +
       esc(section.title) + '</h2><div class="reading-body">' +
       readingBlocks(section.blocks) + '</div></section>').join('') +
     '<section class="exercise-section" id="exercises" aria-labelledby="exercise-title"><h2 id="exercise-title" tabindex="-1">' +
-    '<span aria-hidden="true">04</span>Bài tập</h2>' +
+    '<span aria-hidden="true">' + String(lesson.sections.length + 1).padStart(2, '0') + '</span>Bài tập</h2>' +
     '<p class="exercise-lead">Kiểm tra kiến thức, sau đó thử tự giải các câu trong giáo trình.</p>' +
     quizMarkup(quiz) +
     '<section class="book-exercises"><h3>Tự luyện theo giáo trình</h3><ol>' + lesson.exercises.map(([question, answer], i) =>
@@ -650,6 +667,7 @@ const searchIndex = lessonIndex.map(({ course, lesson }) => {
   const terms = lesson.sections.flatMap(section => section.blocks.flatMap(block => {
     if (block.type === 'heading') return [block.text];
     if (block.type === 'table') return block.rows.map(([term]) => term);
+    if (block.type === 'setup-extensions') return block.entries.map(entry => entry.name + ' ' + entry.id);
     return [];
   }));
   return { course, lesson, label, subject, text: normalize(label + ' ' + subject + ' ' + lesson.goal + ' ' + terms.join(' ')) };

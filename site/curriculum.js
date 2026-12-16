@@ -1,3 +1,5 @@
+import { applicationSetupFor, setupFor } from './setup-guides.js';
+
 export const courses = [
   {
     "id": "html-css",
@@ -30,26 +32,14 @@ export const courses = [
               {
                 "type": "text",
                 "text": "Trình duyệt đọc HTML để biết nội dung và cấu trúc, đọc CSS để áp dụng kiểu, rồi vẽ trang. JavaScript sẽ bổ sung hành vi ở giáo trình tiếp theo. Khi mở tệp trực tiếp, thanh địa chỉ có dạng `file://`. Với ứng dụng có mô-đun hoặc gọi API, bạn thường chạy máy chủ phát triển và dùng `http://localhost`."
-              },
-              {
-                "type": "heading",
-                "text": "Chuẩn bị trên Windows"
-              },
-              {
-                "type": "step",
-                "n": 1,
-                "text": "Mở trang tải VS Code trong phần tài liệu tham khảo. Chọn Windows User Installer đúng kiến trúc máy, chạy trình cài đặt, rồi mở VS Code từ Start. Nếu chọn Cursor, tải bản Windows từ trang Cursor, mở bộ cài và dùng File → Open Folder như với VS Code. Bạn chỉ cần một trình soạn thảo."
-              },
-              {
-                "type": "step",
-                "n": 2,
-                "text": "Trong File Explorer, tạo thư mục `web-study`, bật View → Show → File name extensions. Trong trình soạn thảo, mở cả thư mục rồi tạo tệp `index.html`. Lưu bằng Ctrl+S. Tệp phải kết thúc bằng `.html`."
-              },
-              {
-                "type": "step",
-                "n": 3,
-                "text": "Nhấp đúp `index.html` trong File Explorer để mở bằng Edge hoặc Chrome. Sau mỗi lần sửa, lưu tệp và nhấn Ctrl+R trong trình duyệt. Hai bài đầu có thể làm ngay với cách này."
-              },
+              }
+            ]
+          },
+          {
+            "id": "setup",
+            "title": "Cài đặt và extension",
+            "blocks": [
+              ...setupFor("html-css"),
               {
                 "type": "text",
                 "text": "Trong ví dụ, phần mở có dấu góc như `<p>` cho biết loại phần tử; `</p>` kết thúc đoạn văn. Đọc head như phần cấu hình và body như nội dung nhìn thấy. Bạn sẽ đọc từng thẻ ở trang tiếp theo."
@@ -1454,26 +1444,14 @@ export const courses = [
               {
                 "type": "text",
                 "text": "JavaScript là ngôn ngữ. Chrome hoặc Edge cung cấp môi trường có DOM để sửa trang. Node.js cung cấp môi trường chạy ngoài trình duyệt và có thể đọc tệp. `console.log`, số, chuỗi và hàm có ở cả hai môi trường. `document` có trong trang web, còn module `node:fs` thuộc Node.js."
-              },
-              {
-                "type": "heading",
-                "text": "Chuẩn bị trên Windows"
-              },
-              {
-                "type": "step",
-                "n": 1,
-                "text": "Cài VS Code Windows User Installer hoặc Cursor bản Windows từ nguồn chính thức. Mở thư mục trống `js-study` qua File → Open Folder."
-              },
-              {
-                "type": "step",
-                "n": 2,
-                "text": "Tải Node.js 24 LTS bản Windows Installer `.msi` đúng kiến trúc máy. Cài với npm và PATH, rồi mở lại terminal. Chạy `node -v` và `npm.cmd -v`. Nếu lệnh đầu không nhận, dùng `Get-Command node` để kiểm tra PATH. `npm.cmd` gọi trình khởi chạy Windows khi PowerShell chặn script `npm.ps1`."
-              },
-              {
-                "type": "step",
-                "n": 3,
-                "text": "Tạo `main.js`, lưu rồi chạy `node main.js` từ terminal tại thư mục dự án. Dùng Ctrl+C để dừng chương trình chạy liên tục."
-              },
+              }
+            ]
+          },
+          {
+            "id": "setup",
+            "title": "Cài đặt và extension",
+            "blocks": [
+              ...setupFor("javascript"),
               {
                 "type": "code",
                 "label": "main.js",
@@ -2741,31 +2719,14 @@ export const courses = [
               {
                 "type": "text",
                 "text": "Nên học HTML, CSS, JavaScript, module và async/await trước. React xây UI bằng component. Next.js bổ sung routing theo hệ thống tệp, render ở máy chủ, tối ưu ảnh và điểm cuối HTTP. Giáo trình dùng JavaScript, thư mục `app` ở gốc và mô hình Cache Components tắt. Repo cũ có thể dùng Pages Router trong `pages` với quy ước khác."
-              },
-              {
-                "type": "heading",
-                "text": "Cài trên Windows"
-              },
-              {
-                "type": "step",
-                "n": 1,
-                "text": "Cài VS Code Windows User Installer hoặc Cursor bản Windows. Dùng File → Open Folder để mở thư mục sẽ chứa dự án. Mở Terminal → New Terminal."
-              },
-              {
-                "type": "step",
-                "n": 2,
-                "text": "Cài Node.js 24 LTS với npm từ Windows Installer. Khởi động lại terminal. Chạy `node -v` và `npm.cmd -v`. Next.js 16 yêu cầu tối thiểu Node.js 20.9 theo trang cài đặt. Dùng bản LTS còn hỗ trợ như bản 24."
-              },
-              {
-                "type": "step",
-                "n": 3,
-                "text": "Chạy lệnh dưới đây. Chọn tùy chỉnh nếu được hỏi. Chọn JavaScript, ESLint và App Router. Tắt Tailwind, React Compiler, thư mục `src` và Cache Components nếu được hỏi. Giữ alias mặc định. Lựa chọn về file hướng dẫn agent hoặc phản hồi không ảnh hưởng bài tập."
-              },
-              {
-                "type": "code",
-                "label": "PowerShell",
-                "text": "npx.cmd create-next-app@16 study-next\ncd study-next\nnpm.cmd run dev"
-              },
+              }
+            ]
+          },
+          {
+            "id": "setup",
+            "title": "Cài đặt và extension",
+            "blocks": [
+              ...setupFor("nextjs"),
               {
                 "type": "text",
                 "text": "Mở `http://localhost:3000` hoặc URL Local trên terminal. Dùng Ctrl+C để dừng. Nếu cổng 3000 bận, xem cổng thật trên terminal. Nếu npm báo thiếu `package.json`, dùng `Get-Location` rồi chuyển vào `study-next`."
@@ -3515,6 +3476,7 @@ export const courses = [
                 "type": "text",
                 "text": "Request có method POST, URL và JSON body. `request.json()` đọc body, nhưng có thể ném lỗi khi cú pháp sai. Sau đó kiểm tra title là chuỗi có độ dài chấp nhận được. Khi hợp lệ, ví dụ chỉ trả JSON xem trước; GET vẫn lấy danh sách ban đầu."
               },
+              ...applicationSetupFor("nextRoute"),
               {
                 "type": "table",
                 "rows": [
@@ -4054,26 +4016,14 @@ export const courses = [
               {
                 "type": "text",
                 "text": "Node.js chạy JavaScript ngoài trình duyệt. Nó có module đọc tệp, tạo máy chủ HTTP và truy cập thông tin tiến trình. Node.js dùng V8 để chạy JavaScript và có event loop để xử lý I/O bất đồng bộ. Phần tính toán JavaScript dài vẫn có thể giữ luồng xử lý chính và làm yêu cầu khác phải đợi."
-              },
-              {
-                "type": "heading",
-                "text": "Cài đặt trên Windows"
-              },
-              {
-                "type": "step",
-                "n": 1,
-                "text": "Tải Node.js 24 LTS bản Windows Installer đúng x64 hoặc ARM64 từ nguồn chính thức. Giữ các lựa chọn Node.js, npm và PATH trong cài đặt. Mở lại cửa sổ terminal."
-              },
-              {
-                "type": "step",
-                "n": 2,
-                "text": "Cài VS Code Windows User Installer hoặc Cursor bản Windows. Tạo thư mục `node-study`, rồi dùng File → Open Folder và Terminal → New Terminal."
-              },
-              {
-                "type": "step",
-                "n": 3,
-                "text": "Chạy `node -v`, `npm.cmd -v` và `Get-Command node`. Nếu PowerShell chặn `npm.ps1`, gọi `npm.cmd`. Không thấy node thì kiểm tra PATH và mở lại ứng dụng."
-              },
+              }
+            ]
+          },
+          {
+            "id": "setup",
+            "title": "Cài đặt và extension",
+            "blocks": [
+              ...setupFor("nodejs"),
               {
                 "type": "code",
                 "label": "hello.mjs",
@@ -4549,8 +4499,9 @@ export const courses = [
             "blocks": [
               {
                 "type": "text",
-                "text": "Express chuyển yêu cầu qua middleware theo thứ tự khai báo. Middleware có thể xử lý rồi gửi phản hồi, hoặc gọi `next()` để đi tiếp. Dùng `npm.cmd install express@5` tại dự án. Tệp này là bước tạo GET và POST với dữ liệu trong bộ nhớ."
+                "text": "Express chuyển yêu cầu qua middleware theo thứ tự khai báo. Middleware có thể xử lý rồi gửi phản hồi, hoặc gọi `next()` để đi tiếp. Tệp này là bước tạo GET và POST với dữ liệu trong bộ nhớ."
               },
+              ...applicationSetupFor("express"),
               {
                 "type": "code",
                 "label": "app.js",
@@ -4800,6 +4751,7 @@ export const courses = [
                 "type": "text",
                 "text": "Sau khi làm bài 1 của giáo trình PostgreSQL, tạo database `node_study` trong Query Tool đang nối vào database quản trị. Mở Query Tool mới cho `node_study` rồi chạy câu lệnh dưới đây. Với học cục bộ có thể dùng role cài đặt để tạo bảng. Khi chạy API thật, cấp role riêng vừa đủ quyền."
               },
+              ...applicationSetupFor("nodePostgres"),
               {
                 "type": "code",
                 "label": "SQL trong database node_study",
@@ -4807,7 +4759,7 @@ export const courses = [
               },
               {
                 "type": "text",
-                "text": "Chạy `npm.cmd install pg`. Tạo `.env` với `DATABASE_URL=postgresql://postgres:MAT_KHAU@localhost:5432/node_study`. Thay mật khẩu bằng mật khẩu thật và mã hóa URL các ký tự đặc biệt trong phần mật khẩu. Mở tiến trình bằng `node --env-file=.env server.js`."
+                "text": "Trong `.env`, dùng `DATABASE_URL=postgresql://postgres:MAT_KHAU@localhost:5432/node_study`. Thay mật khẩu bằng mật khẩu thật và mã hóa URL các ký tự đặc biệt trong phần mật khẩu. Mở tiến trình bằng `node --env-file=.env server.js`."
               },
               {
                 "type": "code",
@@ -5347,26 +5299,14 @@ export const courses = [
               {
                 "type": "text",
                 "text": "PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ. Server giữ dữ liệu và thực hiện truy vấn. pgAdmin là giao diện quản trị. `psql` là công cụ dòng lệnh. Database chứa các schema, chẳng hạn `public`. Schema nhóm các đối tượng như bảng và view. Trong bảng, mỗi hàng biểu diễn một record, còn mỗi cột có kiểu dữ liệu."
-              },
-              {
-                "type": "heading",
-                "text": "Cài đặt"
-              },
-              {
-                "type": "step",
-                "n": 1,
-                "text": "Mở trang Windows installers của PostgreSQL và theo liên kết installer EDB. Chọn PostgreSQL 18 cho Windows. Giữ Database Server, pgAdmin và Command Line Tools. Với các bài này có thể bỏ qua Stack Builder."
-              },
-              {
-                "type": "step",
-                "n": 2,
-                "text": "Lưu lại mật khẩu của role `postgres`. Giữ cổng 5432 nếu còn trống. Nếu chọn cổng khác, dùng cổng đó trong mọi kết nối. Chạy pgAdmin và mở server được đăng ký trong cây Servers. Nếu cần tự đăng ký, dùng host `localhost`, port đã chọn, maintenance database `postgres`, username `postgres` và mật khẩu đã đặt."
-              },
-              {
-                "type": "step",
-                "n": 3,
-                "text": "Mở Query Tool trên database `postgres`. Chạy riêng `CREATE DATABASE web_study;`. Refresh danh sách Databases, mở Query Tool mới từ database `web_study`."
-              },
+              }
+            ]
+          },
+          {
+            "id": "setup",
+            "title": "Cài đặt và extension",
+            "blocks": [
+              ...setupFor("postgresql"),
               {
                 "type": "code",
                 "label": "Chạy trong Query Tool của web_study",
