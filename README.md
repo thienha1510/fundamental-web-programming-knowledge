@@ -66,4 +66,13 @@ Workflow trong `.github/workflows/static.yml` chạy khi đẩy lên `main`. Git
 
 Mã nguồn có tích hợp hồ sơ học viên, điểm và hoạt động với backend `web-programming-knowledge-admin`. Khi backend phục vụ trang học ở `/learn/`, nó bật chế độ tài khoản bằng metadata `web-foundations-managed`; học viên phải đăng ký rồi đăng nhập. Nút **Tài khoản** cho xem họ tên, tên đăng nhập, trạng thái đồng bộ và đăng xuất. Dữ liệu cục bộ được tách theo tài khoản, điểm tốt nhất được gộp với kết quả trên server. Cổng học viên không có liên kết tới dashboard.
 
-Bản GitHub Pages hiện chưa được bật đăng nhập: cần backend HTTPS công khai và lớp kết nối cho Pages trước khi bật. API ở localhost chỉ dùng cho phát triển và không được dùng làm địa chỉ API cho người học trên Internet. Không đặt mật khẩu quản trị, session token hoặc dữ liệu người học trong repository hay tài nguyên Pages.
+Bản GitHub Pages đã kết nối API Cloudflare công khai. Người chưa đăng nhập được chuyển đến cổng xác thực HTTPS để đăng ký hoặc đăng nhập, sau đó quay về đúng bài đang mở trên Pages. Đăng ký thành công yêu cầu đăng nhập riêng. Thông tin tài khoản, điểm bài học, bài kiểm tra và hoạt động được đồng bộ trên server; bản nháp và dấu trang vẫn lưu theo thiết bị. Nút **Tài khoản** hiển thị người đang học và cho phép đăng xuất.
+
+Workflow đọc biến repository `FOUNDATIONS_API_ORIGIN` và build bản tích hợp từ repository `web-programming-knowledge-admin`. Trước khi xuất bản, `scripts/check-pages-build.mjs` kiểm tra artifact thật để chặn liên kết từ cổng học viên sang admin/dashboard. API ở localhost chỉ dùng cho phát triển. Không đặt mật khẩu quản trị, session token hoặc dữ liệu người học trong repository hay tài nguyên Pages.
+
+Kiểm tra tài khoản trên bản đã triển khai bằng lệnh sau. Lệnh này chủ động tạo một tài khoản có tiền tố `qa.sync.` để kiểm thử đăng ký, mật khẩu nhập lại, đăng nhập, lưu điểm qua UI, đồng bộ sang trình duyệt sạch, tải lại trang và đăng xuất; không chạy tự động trong CI.
+
+```powershell
+$env:HOSTED_SITE_URL = 'https://thienha1510.github.io/fundamental-web-programming-knowledge/'
+node scripts/check-hosted-account.mjs
+```

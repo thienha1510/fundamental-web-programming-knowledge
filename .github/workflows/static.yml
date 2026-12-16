@@ -48,6 +48,9 @@ jobs:
           curl --fail --silent --show-error --max-time 15 --retry 2 "$PAGES_API_ORIGIN/api/health"
           npm ci --omit=dev
           npm run build:pages
+      - name: Check integrated learner portal
+        if: env.PAGES_API_ORIGIN != ''
+        run: node scripts/check-pages-build.mjs admin-source/.generated/pages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
