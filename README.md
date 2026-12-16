@@ -61,3 +61,9 @@ Các ZIP được build từ `examples/`, bỏ node_modules, .next và tệp .en
 ## Xuất bản
 
 Workflow trong `.github/workflows/static.yml` chạy khi đẩy lên `main`. GitHub Pages dùng nguồn GitHub Actions. Workflow chuẩn bị tài nguyên và chỉ xuất bản thư mục `site/`. Liên kết bài dùng hash và tài nguyên dùng đường dẫn tương đối để chạy dưới tên repo.
+
+## Tài khoản và kết nối quản trị
+
+Mã nguồn có tích hợp hồ sơ học viên, điểm và hoạt động với backend `web-programming-knowledge-admin`. Khi backend phục vụ trang học ở `/learn/`, nó bật chế độ tài khoản bằng metadata `web-foundations-managed`; học viên phải đăng ký rồi đăng nhập. Nút **Tài khoản** cho xem họ tên, tên đăng nhập, trạng thái đồng bộ và đăng xuất. Dữ liệu cục bộ được tách theo tài khoản, điểm tốt nhất được gộp với kết quả trên server. Cổng học viên không có liên kết tới dashboard.
+
+Bản GitHub Pages hiện chưa được bật đăng nhập: cần backend HTTPS công khai và lớp kết nối cho Pages trước khi bật. API ở localhost chỉ dùng cho phát triển và không được dùng làm địa chỉ API cho người học trên Internet. Không đặt mật khẩu quản trị, session token hoặc dữ liệu người học trong repository hay tài nguyên Pages.

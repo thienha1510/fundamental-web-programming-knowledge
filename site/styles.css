@@ -83,6 +83,10 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main[tabindex="-1"]:focus { ou
 kbd { font: 11px var(--mono); border: 1px solid var(--line); border-radius: 5px; color: var(--muted); background: var(--surface); padding: 3px 6px; }
 .search-trigger kbd { margin-left: auto; }
 .header-progress { font-variant-numeric: tabular-nums; }
+#account-trigger[hidden] { display: none; }
+.account-content { padding: 16px; }
+#account-name { font-weight: 700; overflow-wrap: anywhere; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .outline-toggle { display: none; }
 
 .site-shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); align-items: start; max-width: var(--max-width); margin-inline: auto; }
@@ -264,6 +268,7 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 356px) {
   .header-button { width: 34px; min-width: 34px; }
+  .header-inner:has(#account-trigger:not([hidden])) .brand span:last-child { display: none; }
   .course-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .lesson-grid { grid-template-columns: 1fr; }
   .lesson-card { min-height: 140px; }

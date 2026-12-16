@@ -8,6 +8,7 @@ import { codeBlock, escapeHTML as esc, highlight, inline } from './present.js';
 import { icon } from './icons.js';
 import { projectCode } from './project-reader.js';
 import { projectRubrics } from './study-resources.js';
+import { managedAccount } from './managed-account.js';
 
 const main = document.querySelector('#main');
 const desktopOutline = document.querySelector('#desktop-outline');
@@ -61,7 +62,9 @@ const heroInfo = {
 
 const lookup = new Map(courses.map(course => [course.id, course]));
 const lessonIndex = courses.flatMap(course => course.lessons.map(lesson => ({ course, lesson })));
-const storageKey = 'web-foundations-v1';
+const guestKey = 'web-foundations-v1';
+const account = await managedAccount();
+const storageKey = account ? guestKey + '-account-' + account.storageId : guestKey;
 const state = loadState();
 const lessonFilters = new Map();
 let route = { course: courses[0], lesson: null };
@@ -81,16 +84,23 @@ function loadState() {
   const valid = values => Array.isArray(values) ? [...new Set(values.filter(key => keys.has(key)))] : [];
   const labs = new Map();
   const completed = new Set();
+  const checks = new Map();
+  const remote = account?.scores ?? {};
   for (const { course, lesson } of lessonIndex) {
     const key = lessonKey(course, lesson);
+    const quiz = Math.max(stored.checks?.[key] === 1 ? 1 : stored.checks?.[key] === 0 ? 0 : -1,
+      remote[key + '/quiz'] ?? -1);
+    if (quiz >= 0) checks.set(key, quiz);
     const practices = practicesFor(course.id, lesson.id);
     for (const task of practices) {
       const taskKey = key + '/' + task.id;
       const entry = stored.labs?.[taskKey] ?? (task.id === 'legacy' ? stored.labs?.[key] : null);
-      if (entry && typeof entry === 'object') {
-        const best = task.revision && entry.revision !== task.revision ? 0
-          : Number.isFinite(entry.best) ? Math.max(0, Math.min(100, entry.best)) : 0;
-        labs.set(taskKey, { ...entry, best });
+      const synced = remote[taskKey + '/' + (task.revision ?? 1)];
+      if (Number.isInteger(synced) || (entry && typeof entry === 'object')) {
+        const current = !task.revision || entry?.revision === task.revision;
+        const best = current && Number.isFinite(entry?.best) ? Math.max(0, Math.min(100, entry.best)) : 0;
+        const attempted = synced !== undefined || (current && entry?.attempted === true) || best > 0;
+        labs.set(taskKey, { ...entry, best: Math.max(best, synced ?? 0), attempted, revision: task.revision ?? 1 });
       }
     }
     if (practices.every(task => labs.get(key + '/' + task.id)?.best >= passingScore)) completed.add(key);
@@ -99,11 +109,24 @@ function loadState() {
   for (const course of courses) {
     for (const level of groupsFor(course)) {
       const key = examKey(course, level);
-      if (stored.exams?.[key]) exams.set(key, readExamRecord(stored.exams[key]));
+      const prefix = course.id + '/test/' + level.id + '/';
+      const quiz = remote[prefix + 'quiz'];
+      const practical = [remote[prefix + '1'], remote[prefix + '2']];
+      if (!stored.exams?.[key] && quiz === undefined && practical.every(value => value === undefined)) continue;
+      const entry = readExamRecord(stored.exams?.[key]);
+      if (quiz !== undefined) {
+        entry.quizBest = Math.max(entry.quizBest, quiz);
+        entry.quizAttempted = true;
+      }
+      practical.forEach((value, index) => {
+        if (value !== undefined) entry.tasks[index] = { ...entry.tasks[index],
+          best: Math.max(entry.tasks[index]?.best ?? 0, value), attempted: true };
+      });
+      exams.set(key, entry);
     }
   }
   return {
-    completed, exams,
+    completed, exams, checks,
     saved: new Set(valid(stored.saved)),
     recent: valid(stored.recent),
     theme: ['light', 'dark'].includes(stored.theme) ? stored.theme : null,
@@ -119,10 +142,39 @@ function persist() {
       theme: state.theme,
       labs: Object.fromEntries(state.labs),
       exams: Object.fromEntries(state.exams),
+      checks: Object.fromEntries(state.checks),
     }));
   } catch {
     // Learning remains available when local storage is restricted.
   }
+}
+
+function syncExam(course, exam, record) {
+  if (!account) return;
+  const prefix = course.id + '/test/' + exam.id + '/';
+  if (record.quizAttempted) account.save(prefix + 'quiz', record.quizBest);
+  record.tasks.forEach((task, index) => {
+    if (task?.attempted) account.save(prefix + (index + 1), Math.floor(task.best));
+  });
+}
+
+function syncStoredScores() {
+  for (const { course, lesson } of lessonIndex) {
+    const key = lessonKey(course, lesson);
+    if (state.checks.has(key)) account.save(key + '/quiz', state.checks.get(key));
+    for (const task of practicesFor(course.id, lesson.id)) {
+      const taskKey = key + '/' + task.id;
+      const result = state.labs.get(taskKey);
+      if (result?.attempted) account.save(taskKey + '/' + (task.revision ?? 1), Math.floor(result.best));
+    }
+  }
+  for (const course of courses) {
+    for (const exam of groupsFor(course)) {
+      const record = state.exams.get(examKey(course, exam));
+      if (record) syncExam(course, exam, record);
+    }
+  }
+  account.flush();
 }
 
 function href(course, step) {
@@ -250,7 +302,9 @@ function renderProgress() {
         '</strong>' + meter(course, count) + '</span><small>' + count + '/' + course.lessons.length +
         ' bài · ' + exams + '/3 kiểm tra</small>' +
         icon('chevron') + '</a></li>';
-    }).join('') + '</ul><p class="dialog-note">Dữ liệu học tập được lưu trên trình duyệt này.</p>';
+    }).join('') + '</ul><p class="dialog-note">' + (account
+      ? 'Điểm và tiến độ được đồng bộ theo tài khoản. Bản nháp và bài đã lưu ở trình duyệt này.'
+      : 'Dữ liệu học tập được lưu trên trình duyệt này.') + '</p>';
 }
 
 const filterNames = { all: 'Tất cả', current: 'Đang học', saved: 'Đã lưu', complete: 'Hoàn thành' };
@@ -444,6 +498,8 @@ function showExam(course, exam, signal) {
     save: () => {
       state.exams.set(key, record);
       persist();
+      syncExam(course, exam, record);
+      account?.flush();
     },
     signal,
     notify,
@@ -536,6 +592,14 @@ function wireLesson(course, lesson, quiz, signal) {
     const feedback = form.querySelector('.quiz-feedback');
     feedback.textContent = right ? 'Đúng. ' + quiz.explanation : 'Chưa đúng. Hãy đối chiếu ví dụ trong bài và thử lại.';
     feedback.className = 'quiz-feedback ' + (right ? 'correct' : 'try-again');
+    const key = lessonKey(course, lesson);
+    const score = Number(right);
+    if (score > (state.checks.get(key) ?? -1)) {
+      state.checks.set(key, score);
+      persist();
+      account?.save(key + '/quiz', score);
+      account?.flush();
+    }
   });
   form.addEventListener('change', () => { form.querySelector('.quiz-feedback').textContent = ''; });
 
@@ -601,6 +665,10 @@ function wirePractice(course, lesson, signal) {
         state.labs.set(id, value);
         persist();
         updateProgress();
+        if (value.attempted) {
+          account?.save(id + '/' + (task.revision ?? 1), Math.floor(value.best));
+          account?.flush();
+        }
       },
       signal: practiceController.signal,
       notify,
@@ -631,6 +699,7 @@ function render(moveFocus = false) {
   const step = lesson ?? exam;
   const required = step && prerequisite(course, step);
   if (lesson && !required) remember(course, lesson);
+  if (step && !required) account?.visit(course.id + (exam ? '/test/' : '/') + step.id);
   renderNavigation();
   document.title = (step?.title ?? course.short) + ' · Web Foundations';
   if (!step) main.innerHTML = coursePage(course);
@@ -810,6 +879,26 @@ document.querySelector('#outline-toggle').innerHTML = icon('sidebar') + '<span>L
 document.querySelector('.search-field').insertAdjacentHTML('afterbegin', icon('search'));
 searchKeys.hidden = !matchMedia('(pointer: fine)').matches;
 progress.addEventListener('click', () => { renderProgress(); progressDialog.showModal(); });
+if (account) {
+  const accountButton = document.querySelector('#account-trigger');
+  const accountDialog = document.querySelector('#account-dialog');
+  const logout = document.querySelector('#account-logout');
+  const status = document.querySelector('#account-sync');
+  accountButton.hidden = false;
+  accountButton.innerHTML = icon('user') + '<span>Tài khoản</span>';
+  document.querySelector('#account-name').textContent = account.user.displayName + ' · @' + account.user.username;
+  accountButton.addEventListener('click', () => accountDialog.showModal());
+  document.querySelector('#account-retry').addEventListener('click', async () => {
+    if (await account.flush()) status.textContent = 'Điểm và hoạt động đã được đồng bộ.';
+  });
+  logout.addEventListener('click', async () => {
+    logout.disabled = true;
+    try { await account.logout(); }
+    catch (error) { status.textContent = error.message; }
+    finally { logout.disabled = false; }
+  });
+  syncStoredScores();
+}
 themeToggle.addEventListener('click', () => {
   state.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme();

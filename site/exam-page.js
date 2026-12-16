@@ -160,6 +160,7 @@ export function wireExam(root, exam, record, { save, signal, notify, onPass }) {
       return;
     }
     record.submitted = true;
+    record.quizAttempted = true;
     record.quizBest = Math.max(record.quizBest, currentQuizScore());
     save();
     showQuestion(true);

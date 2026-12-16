@@ -33,6 +33,7 @@
         <button type="button" class="header-button outline-toggle" id="outline-toggle" aria-haspopup="dialog">Lộ trình</button>
         <button type="button" class="header-button search-trigger" id="search-trigger" aria-haspopup="dialog">Tìm bài học</button>
         <button type="button" class="header-button header-progress" id="header-progress" aria-haspopup="dialog">Tiến độ</button>
+        <button type="button" class="header-button" id="account-trigger" aria-haspopup="dialog" aria-label="Tài khoản học viên" hidden></button>
         <button type="button" class="header-button circle-button" id="theme-toggle" aria-label="Chế độ tối" aria-pressed="false"></button>
       </div>
     </div>
@@ -86,6 +87,21 @@
       <button type="button" class="icon-button dialog-close" aria-label="Đóng hình minh họa">×</button>
     </div>
     <figure id="enlarged-image"></figure>
+  </dialog>
+
+  <dialog id="account-dialog" aria-labelledby="account-heading">
+    <div class="dialog-header">
+      <h2 id="account-heading">Tài khoản học viên</h2>
+      <button type="button" class="icon-button dialog-close" aria-label="Đóng tài khoản">×</button>
+    </div>
+    <div class="account-content">
+      <p id="account-name"></p>
+      <p id="account-sync" class="dialog-note" role="status">Điểm và hoạt động được đồng bộ theo tài khoản.</p>
+      <div class="account-actions">
+        <button type="button" id="account-retry" class="button">Đồng bộ lại</button>
+        <button type="button" id="account-logout" class="button button-primary">Đăng xuất</button>
+      </div>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>

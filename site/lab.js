@@ -122,6 +122,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     if (typeof stored?.draft?.[language] === 'string') draft[language] = stored.draft[language].slice(0, limit);
   }
   let best = Number.isFinite(stored?.best) ? Math.min(100, Math.max(0, stored.best)) : 0;
+  let attempted = stored?.attempted === true || best > 0;
   let language = languages[0];
   let runController;
   let previewTimer;
@@ -168,7 +169,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   const hintButton = container.querySelector('.next-hint');
   let revealed = Math.min(exercise.hints.length, Math.max(0, Math.floor(Number(stored?.revealed) || 0)));
   let diffOn = false;
-  const snapshot = () => ({ draft: { ...draft }, best, revealed, revision: exercise.revision ?? 1 });
+  const snapshot = () => ({ draft: { ...draft }, best, attempted, revealed, revision: exercise.revision ?? 1 });
   const filename = name => exercise.filename ?? languageName[name];
 
   function addHint(index) {
@@ -230,8 +231,9 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     scoreNode.textContent = score + '%';
     meter.value = score;
     scoreFrame.classList.toggle('reached', score >= minimum);
-    if (countAttempt && score > best) {
-      best = score;
+    if (countAttempt && (!attempted || score > best)) {
+      attempted = true;
+      best = Math.max(best, score);
       save(snapshot());
     }
     updateUnlock();

@@ -130,6 +130,11 @@ async function expectPractice(page) {
 }
 
 async function expectFooter(page) {
+  const adminLinks = await page.locator('a[href]').evaluateAll(links => links
+    .map(link => new URL(link.href))
+    .filter(url => url.origin === location.origin && /(?:^|\/)(?:admin|dashboard)(?:\/|\.|$)/i.test(url.pathname))
+    .map(url => url.href));
+  assert.deepEqual(adminLinks, [], 'Cổng học viên không được liên kết đến trang quản trị.');
   const footer=page.locator('footer.site-foot');
   assert.equal(await footer.count(),1);
   assert.equal(await page.locator('#main .site-foot').count(),0);

@@ -46,12 +46,13 @@ export function readExamRecord(stored) {
   const score = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
   return {
     quizBest: score(stored?.quizBest, questionCount),
+    quizAttempted: stored?.quizAttempted === true || stored?.submitted === true || stored?.quizBest > 0,
     answers: Array.from({ length: questionCount }, (_, index) => validChoice(stored?.answers?.[index]) ? stored.answers[index] : null),
     question: score(stored?.question, questionCount - 1),
     submitted: stored?.submitted === true,
     tasks: taskMinimums.map((_, index) => {
       const entry = stored?.tasks?.[index];
-      return entry && { draft: entry.draft, best: score(entry.best, 100) };
+      return entry && { draft: entry.draft, best: score(entry.best, 100), attempted: entry.attempted === true || entry.best > 0 };
     }),
   };
 }

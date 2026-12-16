@@ -1,0 +1,115 @@
+const enabled = document.querySelector('meta[name="web-foundations-managed"]') !== null;
+
+function accessUrl() {
+  return '/learn/access?return=' + encodeURIComponent('/learn/' + location.hash);
+}
+
+async function request(url, options) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(8000), ...options });
+  if (response.status === 401 || response.status === 409) {
+    location.replace(accessUrl());
+    throw new Error('Phiên học đã thay đổi.');
+  }
+  if (!response.ok) throw new Error('Không kết nối được hệ thống học tập.');
+  return response.json();
+}
+
+export async function managedAccount() {
+  if (!enabled) return null;
+  let data;
+  try {
+    data = await request('/api/learner/progress');
+  } catch {
+    const main = document.querySelector('#main');
+    const message = document.createElement('p');
+    message.textContent = 'Không tải được tài khoản học viên. ';
+    const retry = document.createElement('a');
+    retry.href = location.href;
+    retry.textContent = 'Tải lại trang';
+    message.append(retry);
+    main.replaceChildren(message);
+    throw new Error('Không tải được tài khoản học viên.');
+  }
+  const known = new Map(Object.entries(data.scores));
+  const queued = new Map();
+  let pendingView;
+  let running;
+  let retryTimer;
+  let delay = 2_000;
+  let logoutPending = false;
+  const status = document.querySelector('#account-sync');
+
+  function post(url, payload) {
+    return request(url, {
+      method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, profile: data.profile }),
+    });
+  }
+
+  function flush() {
+    clearTimeout(retryTimer);
+    if (running) return running;
+    if (!queued.size && !pendingView) return Promise.resolve(true);
+    running = (async () => {
+      try {
+        status.textContent = 'Đang đồng bộ điểm và hoạt động…';
+        while (queued.size || pendingView) {
+          const scores = [...queued].map(([key, value]) => ({ key, value }));
+          if (scores.length) {
+            await post('/api/learner/progress', { scores });
+            for (const { key, value } of scores) {
+              known.set(key, value);
+              if (queued.get(key) === value) queued.delete(key);
+            }
+          }
+          if (pendingView) {
+            const step = pendingView;
+            await post('/api/learner/activity', { step });
+            if (pendingView === step) pendingView = null;
+          }
+        }
+        status.textContent = 'Điểm và hoạt động đã được đồng bộ.';
+        delay = 2_000;
+        return true;
+      } catch {
+        status.textContent = 'Chưa đồng bộ được. Kết quả trên thiết bị này sẽ được gửi lại khi có kết nối.';
+        if (!logoutPending) retryTimer = setTimeout(flush, delay);
+        delay = Math.min(delay * 2, 60_000);
+        return false;
+      } finally {
+        running = null;
+      }
+    })();
+    return running;
+  }
+
+  window.addEventListener('online', flush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') flush();
+  });
+
+  return {
+    user: data.user,
+    scores: data.scores,
+    storageId: data.profile,
+    flush,
+    save(key, value) {
+      const best = queued.get(key) ?? known.get(key) ?? -1;
+      if (value > best) queued.set(key, value);
+    },
+    visit(step) {
+      pendingView = step;
+      flush();
+    },
+    async logout() {
+      logoutPending = true;
+      try {
+        await flush();
+        await post('/api/auth/learner/logout', {});
+        location.replace('/learn/access');
+      } finally {
+        logoutPending = false;
+      }
+    },
+  };
+}

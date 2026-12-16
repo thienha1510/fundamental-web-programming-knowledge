@@ -1,4 +1,5 @@
 const paths = {
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
   code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/>',
   book: '<path d="M12 6a8 8 0 0 0-5-2H3v15h4a8 8 0 0 1 5 2 8 8 0 0 1 5-2h4V4h-4a8 8 0 0 0-5 2Zm0 0v15"/>',
   search: '<circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.2 4.2"/>',
