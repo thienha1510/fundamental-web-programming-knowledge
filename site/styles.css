@@ -187,7 +187,7 @@ progress::-moz-progress-bar { background: var(--primary); }
 .sources summary { font-weight: 750; font-size: 13px; cursor: pointer; }
 .sources ul { display: grid; gap: 8px; margin-top: 12px; padding-left: 22px; font-size: 13px; }
 .sources a { color: var(--primary); text-underline-offset: 3px; }
-.site-foot { margin-top: 24px; color: var(--muted); font-size: 11px; }
+.site-foot { margin-top: 24px; color: var(--muted); font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
 
 dialog { color: var(--ink); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 24px 66px #071c1465; padding: 18px; margin: auto; border-radius: 17px; width: min(calc(100% - 26px), 560px); max-height: min(87dvh, 730px); }
 dialog::backdrop { background: #0d211ac0; backdrop-filter: blur(3px); }

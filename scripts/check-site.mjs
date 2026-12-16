@@ -29,9 +29,13 @@ try {
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base);
   await page.locator('#course-lessons').waitFor();
+  for(const course of courses){
+    await page.goto(base+'#/'+course.id);await page.locator('#course-lessons').waitFor();await expectFooter(page);
+  }
   for(const course of courses)for(const lesson of course.lessons){
     await page.goto(base+'#/'+course.id+'/'+lesson.id);
     await page.locator('#guided-lab').waitFor();
+    await expectFooter(page);
     assert.equal(await page.locator('.book-exercises li').count(),5);
     assert.equal(await page.locator('a[download], a[href*="downloads/"]').count(),0);
     assert.equal(await page.locator('.project-source').count(),lesson.sections.flatMap(s=>s.blocks).filter(b=>b.type==='project-code').length);
@@ -45,6 +49,7 @@ try {
   for(const course of courses)for(const level of ['1','2','3']) {
     await page.goto(base+'#/'+course.id+'/test/'+level);
     await page.locator('.exam-form').waitFor();
+    await expectFooter(page);
     assert.equal(await page.locator('[data-question]').count(),20);
     for(let i=0;i<2;i++) {
       await page.locator(`[data-exam-task="${i}"]`).click();
@@ -109,10 +114,25 @@ try {
   assert.deepEqual(errors,[]);
   console.log('360/768/1280px, light/dark, nguồn mở rộng và npm.cmd trên UI đạt.');
   await context.close();
+  const lockedContext=await browser.newContext();
+  const lockedPage=await lockedContext.newPage();
+  for(const route of ['html-css/02','html-css/test/1']){
+    await lockedPage.goto(base+'#/'+route);await lockedPage.locator('#locked-title').waitFor();await expectFooter(lockedPage);
+  }
+  await lockedContext.close();
+  console.log('Footer: 5 giáo trình, 50 bài học, 15 đề thi và trang đang khóa đều hiển thị đúng một footer chung.');
 } finally {await browser?.close();server.kill();}
 
 async function expectPractice(page) {
   assert.equal(await page.locator('.lab textarea').count(),1);
   await page.locator('[data-view="compare"]').click();
   assert.equal(await page.locator('.comparison-handle:visible').count(),1);
+}
+
+async function expectFooter(page) {
+  const footer=page.locator('footer.site-foot');
+  assert.equal(await footer.count(),1);
+  assert.equal(await page.locator('#main .site-foot').count(),0);
+  assert.ok((await footer.innerText()).includes('Người thực hiện: Nguyễn Thiên Hà - VNGGames'));
+  assert.ok(await footer.isVisible());
 }
