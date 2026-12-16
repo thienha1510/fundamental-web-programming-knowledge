@@ -336,7 +336,7 @@ function coursePage(course) {
     '<details class="sources"><summary>Tài liệu tham khảo</summary><ul>' +
     course.sources.map(([name, url, description]) => '<li><a href="' + esc(url) + '" rel="noopener noreferrer" target="_blank">' +
       esc(name) + '</a>. ' + esc(description) + '</li>').join('') + '</ul></details>' +
-    '<p class="site-foot">Web Foundations · Giáo trình lập trình web tiếng Việt</p>';
+    '<p class="site-foot">Web Foundations · Giáo trình lập trình web tiếng Việt<br>Người thực hiện: Nguyễn Thiên Hà - VNGGames</p>';
 }
 
 function setupExtensions(entries) {
