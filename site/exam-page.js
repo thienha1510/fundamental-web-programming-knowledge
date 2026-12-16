@@ -3,7 +3,7 @@ import { icon } from './icons.js';
 import { mountPractice } from './lab.js';
 import { escapeHTML as esc } from './present.js';
 
-export function examMarkup({ title, track, courseHref, previousHref, nextHref, nextTitle }) {
+export function examMarkup({ title, track, courseHref, previousHref, nextHref, nextTitle, rubric = [] }) {
   return '<article class="exam-page"><header class="exam-hero"><div class="breadcrumb"><a href="' + courseHref + '">' +
     esc(track) + '</a>' + icon('chevron') + '<span>Kiểm tra cuối trình độ</span></div><h1 tabindex="-1">' +
     esc(title) + '</h1><p>Hoàn thành cả phần trắc nghiệm và hai bài thực hành để ' +
@@ -21,6 +21,10 @@ export function examMarkup({ title, track, courseHref, previousHref, nextHref, n
     '<section class="exam-section exam-practice" aria-labelledby="exam-practice-title"><header class="exam-section-head"><div><h2 id="exam-practice-title">' +
     'Thực hành</h2><p>Chạy và kiểm tra từng bài để lưu điểm.</p></div></header>' +
     '<div class="practice-picker exam-task-picker" role="group" aria-label="Chọn bài thực hành kiểm tra"></div><div class="practice-stage"></div></section>' +
+    '<details class="project-source"><summary>Nghiệm thu thêm bằng dự án chạy thật</summary><p>' +
+    'Điểm này đánh giá các bài trong giáo trình. Phần chấm browser không khởi động đầy đủ Next.js/Express hay PostgreSQL server. ' +
+    'Dùng dự án và README trong mục Tự học trên máy để kiểm chứng các năng lực dưới đây; lưu bằng chứng trong báo cáo của bạn.</p><ul>' +
+    rubric.map(([name, criterion]) => '<li><strong>' + esc(name) + '</strong>: ' + esc(criterion) + '</li>').join('') + '</ul></details>' +
     '<footer class="exam-footer"><p class="exam-outcome" role="status"></p><nav aria-label="Chuyển bài">' +
     '<a class="button button-secondary" href="' + previousHref + '">' + icon('prev') + 'Bài vừa học</a>' +
     '<a class="button button-primary exam-continue" hidden href="' + nextHref + '">' +

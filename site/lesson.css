@@ -256,6 +256,19 @@
 }
 
 .setup-jump { margin-top: 12px; min-height: 42px; font-size: 13px; }
+.project-kit { margin-block: 28px; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--line); border-radius: 16px; background: var(--base); min-width: 0; }
+.project-kit h2 { margin-top: 0; }
+.project-kit > p { color: var(--muted); max-width: 72ch; line-height: 1.7; }
+.project-kit .button { white-space: normal; }
+.project-source { margin-block: 16px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; overflow-wrap: anywhere; }
+.project-source > summary { padding: 14px; min-height: 44px; cursor: pointer; font-weight: 650; }
+.project-source > div, .project-source > ol, .project-source > ul, .project-source > p { margin-inline: 14px; }
+.project-source h4 { margin-block: 1.5rem .5rem; font-size: 1rem; }
+.project-source p, .project-source li { line-height: 1.75; }
+.project-source .lesson-code { max-width: 100%; }
+.project-source pre { max-width: 100%; overflow: auto; }
+.study-links { padding-left: 1.25rem; }
+.study-links a { display: inline-block; padding-block: 10px; color: var(--primary); text-underline-offset: 3px; }
 .reading-body .setup-links { display: flex; flex-wrap: wrap; gap: 5px 14px; padding: 0; list-style: none; }
 .reading-body .setup-links li { margin: 0; }
 .setup-links a { display: inline-flex; align-items: center; min-height: 32px; color: var(--primary); font-size: 13px; font-weight: 700; text-underline-offset: 3px; }

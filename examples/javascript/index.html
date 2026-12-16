@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Việc học · JavaScript</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main class="wrapper">
+      <h1>Việc học</h1>
+      <form id="task-form">
+        <label for="title">Việc cần làm (2–80 ký tự)</label
+        ><input
+          id="title"
+          name="title"
+          required
+          minlength="2"
+          maxlength="80"
+        /><button class="button">Thêm</button>
+      </form>
+      <label for="filter">Hiển thị</label
+      ><select id="filter">
+        <option value="all">Tất cả</option>
+        <option value="open">Chưa xong</option>
+        <option value="done">Đã xong</option>
+      </select>
+      <p id="status" role="status"></p>
+      <ul id="tasks"></ul>
+      <h2>Tìm trong catalog</h2>
+      <label for="query">Tên bài học</label
+      ><input id="query" type="search" aria-describedby="search-status" />
+      <p id="search-status" role="status"></p>
+      <ul id="results"></ul>
+    </main>
+  </body>
+</html>

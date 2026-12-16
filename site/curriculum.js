@@ -1,4 +1,5 @@
 import { applicationSetupFor, setupFor } from './setup-guides.js';
+import { enrichCourses } from './self-study.js';
 
 export const courses = [
   {
@@ -6583,3 +6584,5 @@ export const courses = [
     ]
   }
 ];
+
+enrichCourses(courses);

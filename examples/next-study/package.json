@@ -1,0 +1,10 @@
+{
+  "name": "study-next", "version": "1.0.0", "private": true, "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "next dev", "build": "next build", "start": "next start",
+    "migrate": "node --env-file=.env migrate.js",
+    "test": "node --env-file=.env.test --test test/*.test.js"
+  },
+  "dependencies": { "next": "16.5.2", "react": "19.3.1", "react-dom": "19.3.1", "better-auth": "1.7.30", "pg": "8.23.1" }
+}

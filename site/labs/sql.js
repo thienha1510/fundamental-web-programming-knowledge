@@ -1,7 +1,7 @@
 import { files as F, legacy as L, query as Q } from './author.js';
 export default [
   [L,
-    F('Kết nối PostgreSQL bằng psql', 'Viết lệnh psql đến host localhost, port 5432, user postgres, database postgres. Dùng thứ tự -h, -p, -U, -d.', 'terminal.txt',
+    F('Kết nối PostgreSQL bằng psql', 'Viết lệnh psql đến host localhost, port 5432, user postgres, database postgres. Có thể đổi thứ tự các cặp cờ/giá trị; trên Windows có thể dùng đường dẫn psql.exe đầy đủ với toán tử &.', 'terminal.txt',
       'psql -h localhost -p 5432 -U postgres -d postgres', [['Host và port', /^psql\s+-h\s+localhost\s+-p\s+5432\b/m], ['Tài khoản và database', /\s-U\s+postgres\s+-d\s+postgres\s*$/]], ['Tìm ứng dụng psql đã cài hoặc mở SQL Shell.', 'Host và port xác định máy chủ.', 'Hai tham số còn lại là role và database.']),
     Q('Kiểm tra kết nối và schema', 'Đọc schema hiện hành bằng current_schema() thành cột schema_name, và xác nhận có kết nối bằng current_database() IS NOT NULL đặt tên connected.',
       'SELECT current_schema() AS schema_name, current_database() IS NOT NULL AS connected;', 'schema_name connected', [['public',true]], ['PostgreSQL có hàm đọc thông tin phiên kết nối.', 'Gọi hàm với dấu ngoặc.', 'Đặt alias và kiểm tra database không NULL.']),

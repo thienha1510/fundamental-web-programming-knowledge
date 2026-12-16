@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Việc học · Node và PostgreSQL</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Việc học của tôi</h1>
+      <p>Đăng ký hai tài khoản để kiểm tra dữ liệu riêng theo người.</p>
+      <form id="auth">
+        <label
+          >Tên
+          <input name="name" autocomplete="name" value="Người học" /></label
+        ><label
+          >Email
+          <input
+            name="email"
+            type="email"
+            autocomplete="username"
+            required /></label
+        ><label
+          >Mật khẩu (ít nhất 12 ký tự)
+          <input
+            name="password"
+            type="password"
+            minlength="12"
+            autocomplete="current-password"
+            required /></label
+        ><button name="mode" value="sign-in">Đăng nhập</button
+        ><button name="mode" value="sign-up">Đăng ký</button>
+      </form>
+      <button id="logout" type="button">Đăng xuất</button>
+      <p id="status" role="status"></p>
+      <form id="task-form">
+        <label
+          >Việc cần học
+          <input name="title" minlength="2" maxlength="80" required /></label
+        ><button>Thêm việc</button>
+      </form>
+      <ul id="tasks"></ul>
+    </main>
+  </body>
+</html>

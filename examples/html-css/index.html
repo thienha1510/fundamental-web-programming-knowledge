@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Hồ sơ học web và tiến độ học tập" />
+    <title>Hồ sơ học web</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Đến nội dung</a>
+    <header class="wrapper">
+      <nav aria-label="Điều hướng chính">
+        <a href="index.html">Trang chủ</a><a href="about.html">Giới thiệu</a
+        ><a href="#contact">Liên hệ</a>
+      </nav>
+    </header>
+    <main id="main" class="wrapper">
+      <h1>Học mỗi ngày, ghi lại tiến bộ</h1>
+      <p class="lead">
+        Tôi đang học cách tạo giao diện rõ ràng và dùng được bằng bàn phím.
+      </p>
+      <section aria-labelledby="projects">
+        <h2 id="projects">Dự án</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Trang giới thiệu</h3>
+            <p>HTML ngữ nghĩa, CSS Grid và responsive.</p>
+            <a class="button" href="about.html">Xem quá trình học</a>
+          </article>
+          <article class="card">
+            <h3>Nhật ký học</h3>
+            <p>
+              Một thẻ có đoạn mô tả dài để kiểm tra xuống dòng và chiều cao khi
+              nội dung thay đổi.
+            </p>
+            <a class="button secondary" href="#progress">Xem tiến độ</a>
+          </article>
+        </div>
+      </section>
+      <section id="progress">
+        <h2>Tiến độ</h2>
+        <div class="table-scroll">
+          <table>
+            <caption>
+              Tuần học đầu tiên
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Chủ đề</th>
+                <th scope="col">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>HTML ngữ nghĩa</td>
+                <td>Đã hoàn thành</td>
+              </tr>
+              <tr>
+                <td>CSS Grid</td>
+                <td>Đang học</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section id="contact">
+        <h2>Liên hệ</h2>
+        <p>
+          Biểu mẫu minh họa: GET chỉ gắn dữ liệu giả vào URL, chưa gửi email.
+        </p>
+        <form method="get">
+          <label for="email">Email</label
+          ><input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+          /><label for="message">Nội dung</label
+          ><textarea
+            id="message"
+            name="message"
+            rows="4"
+            aria-describedby="message-help"
+            required
+            minlength="2"
+          ></textarea>
+          <p id="message-help">Chỉ dùng dữ liệu giả trong bài học.</p>
+          <button class="button" type="submit">Thử gửi</button>
+        </form>
+      </section>
+    </main>
+    <footer class="wrapper"><p>Hồ sơ học tập · Phiên bản đầu tiên</p></footer>
+  </body>
+</html>

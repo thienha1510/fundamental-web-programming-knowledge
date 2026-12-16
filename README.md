@@ -1,6 +1,8 @@
 # fundamental-web-programming-knowledge
 
-Website học lập trình web bằng tiếng Việt. Nội dung bám theo năm giáo trình HTML/CSS, JavaScript, Next.js, Node.js và PostgreSQL, gồm 50 bài và 200 câu tự luyện gốc. Mỗi bài có thêm câu trắc nghiệm. Mỗi bài có ba bài thực hành tương tác từ dễ đến khó với mã khởi đầu, mẫu kết quả và gợi ý từng bước.
+Website học lập trình web bằng tiếng Việt: năm giáo trình HTML/CSS, JavaScript, Next.js, Node.js và PostgreSQL, gồm 50 bài và 250 câu tự luyện có đáp án. Mỗi bài có trắc nghiệm, ba bài thực hành tương tác từ dễ đến khó và phần tự làm trên máy với kết quả mong đợi.
+
+Mục **Tự học trên máy** ở trang đầu mỗi giáo trình cho tải dự án ZIP và đọc README ngay trên website. Các dự án trong `examples/` có mã đầy đủ; Next.js và Express có lockfile, PostgreSQL, Better Auth, session, quyền sở hữu và kiểm thử. PostgreSQL có dataset 100.000 hàng và bài hai kết nối. Git và TypeScript chuyển tiếp nằm trong bài dự án tương ứng.
 
 [Mở website trên GitHub Pages](https://thienha1510.github.io/fundamental-web-programming-knowledge/)
 
@@ -13,7 +15,7 @@ Website học lập trình web bằng tiếng Việt. Nội dung bám theo năm 
 
 ## Chạy cục bộ
 
-Dùng Node.js 22 trở lên. Trên Windows, chạy bằng PowerShell trong thư mục repo.
+Dùng Node.js 24 LTS. Trên Windows, chạy bằng PowerShell trong thư mục repo.
 
 ```powershell
 npm.cmd ci
@@ -30,12 +32,28 @@ Mở địa chỉ terminal in ra. Khi cổng mặc định 4173 đã được d�
 - JavaScript chạy trong môi trường cách ly và đối chiếu giá trị trả về với từng ca. Các bài Next.js và Node.js tương tác kiểm tra logic có thể tách khỏi máy chủ. Ví dụ cần runtime Node.js hoặc Next.js dùng hướng dẫn trong bài để chạy cục bộ.
 - PostgreSQL dùng PGlite và chạy trên dữ liệu mẫu mới ở mỗi lượt. Kết quả được so theo tên cột, giá trị và thứ tự hàng.
 - Điểm từ 90% mở mã lời giải của từng bài thực hành. Cần đạt từ 90% cả ba bài mới mở bài học tiếp theo trong cùng giáo trình. Bản nháp, gợi ý và điểm tốt nhất được lưu trên trình duyệt hiện tại.
+- Bài JS/JSX cấu trúc được parse trước khi chấm; tiêu chí đọc AST chấp nhận thứ tự props/import/object key tương đương. Lỗi cú pháp chặn điểm và có vị trí dòng/cột. Lệnh Windows npm.cmd/npx.cmd được nhận như launcher tương ứng. Một số bài HTML so hình còn kiểm tra cấu trúc form/ngữ nghĩa.
+- Bài loader Next.js 06 được thay bằng kiểm thử hành vi với URL tuyệt đối và fetcher tiêm. Điểm cũ của riêng bài này cần làm lại do hợp đồng bài tập đã đổi; bản nháp vẫn được giữ.
 
 ## Kiểm tra theo trình độ
 
 - Mở bài kiểm tra sau khi hoàn thành các bài học thuộc trình độ đó. Mỗi đề có 20 câu trắc nghiệm và hai bài thực hành.
 - Để vượt qua, cần có ít nhất 18/20 câu đúng, từ 95% ở bài trung bình và từ 90% ở bài khó. Lộ trình mở trình độ tiếp theo trong cùng giáo trình khi đạt đủ ba ngưỡng.
 - Có thể làm lại từng phần. Điểm tốt nhất của mỗi phần, đáp án đang chọn và mã đang làm được lưu trên trình duyệt hiện tại.
+- Điểm đề thi đánh giá phạm vi giáo trình. Rubric dự án chạy thật bổ sung kiểm tra build/runtime, DB, session, quyền và triển khai; điểm browser không tự chứng nhận năng lực làm việc.
+
+## Kiểm tra thay đổi
+
+```powershell
+npm.cmd test
+npx.cmd playwright install chromium
+npm.cmd run test:site
+npm.cmd run test:projects
+```
+
+`npm test` build site rồi chạy hồi quy bộ chấm, 260 ca JS, 29 lời giải SQL và kiểm tra 50 bài/ZIP. `test:site` dùng browser riêng, kiểm tra HTML/JS/SQL engine và giao diện 360/768/1280px sáng/tối. `test:projects` khởi tạo PostgreSQL 18 riêng trong `test-results/`, chạy migration/test HTTP, build Next production, UI đăng nhập/CRUD và persistence qua restart. Test này không dùng database của người học và cần binary embedded-postgres đúng nền tảng. Các lệnh tạo browser/server riêng, không mở profile trình duyệt của người dùng.
+
+Các ZIP được build từ `examples/`, bỏ node_modules, .next và tệp .env thật. Chỉ `.env.example` chứa giá trị mẫu được đưa vào ZIP. Ghi chú phiên bản và kiểm tra: [CONTENT-CHANGELOG.md](CONTENT-CHANGELOG.md).
 
 ## Xuất bản
 

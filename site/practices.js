@@ -9,6 +9,11 @@ import postgresql, { sqlChecks } from './labs/sql.js';
 export const passingScore = 90;
 export const practiceLevels = ['Dễ', 'Trung bình', 'Khó'];
 const tracks = { 'html-css': html, javascript, nextjs, nodejs, postgresql };
+const htmlSemantics = {
+  '01': [['Tiêu đề chính trong article', 'article h1', 'Trang đầu tiên'], ['Đoạn văn trong article', 'article p', 'Tôi đang học HTML.']],
+  '02': [['Vùng điều hướng', 'header nav a', ['Tổng quan', 'Bài học']], ['Đích liên kết', 'nav a[href="#lessons"]'], ['Mục bài học', 'main section#lessons h1', 'Lộ trình của tôi'], ['Danh sách', 'main section#lessons ul li', ['HTML','CSS']]],
+  '03': [['Nhãn email', 'form label[for="email"]', 'Email đăng ký'], ['Email bắt buộc', 'form input#email[name="email"][type="email"][required]'], ['Nút gửi', 'form button[type="submit"]', 'Gửi đăng ký']],
+};
 const followUps = {
   'html-css': {
     '01': ['Đặt cả hai phần tử bên trong article.', 'Đối chiếu chữ, dấu câu và thứ tự hai dòng với mẫu.'],
@@ -56,9 +61,11 @@ export function practicesFor(course, lesson) {
     const difficulty = practiceLevels[index];
     const id = task === legacy ? 'legacy' : String(index + 1);
     const checks = course === 'postgresql' ? sqlChecks[lesson]?.[id] : undefined;
-    if (task !== legacy) return { ...task, id, difficulty, ...(checks && { checks }) };
+    if (task !== legacy) return { ...task, id, difficulty, ...(checks && { checks }),
+      ...(course === 'nextjs' && lesson === '06' && id === '3' ? { revision: 2 } : {}) };
     const previous = original(course, lesson);
     return { ...previous, id, difficulty, ...(checks && { checks }),
+      ...(course === 'html-css' && htmlSemantics[lesson] ? { markupChecks: htmlSemantics[lesson] } : {}),
       hints: [previous.hint, ...followUps[course][lesson]] };
   });
 }

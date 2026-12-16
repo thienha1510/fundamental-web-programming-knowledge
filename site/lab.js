@@ -63,6 +63,7 @@ function shell(exercise, languages) {
       '<button type="button" class="button button-secondary solution-button" hidden aria-expanded="false">Xem mã lời giải</button></div>' +
     '</div></section></div>' +
     '<p class="practice-note">' + note + '</p>' +
+    (exercise.revision ? '<p class="practice-note">Bài này đã cập nhật hợp đồng đầu vào. Nếu bản nháp cũ còn khai báo export/loadLessons không nhận URL, sao chép để giữ lại rồi chọn Đặt lại mã và làm theo đề mới.</p>' : '') +
     (exercise.hints.length ? '<section class="hint-steps" aria-label="Gợi ý từng bước">' +
     '<div class="hint-head"><h5>' + icon('spark') + 'Gợi ý từng bước</h5><button type="button" class="button button-secondary next-hint"></button></div>' +
     '<ol class="hint-list" aria-live="polite" aria-relevant="additions"></ol></section>' : '') +
@@ -157,7 +158,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   const hintButton = container.querySelector('.next-hint');
   let revealed = Math.min(exercise.hints.length, Math.max(0, Math.floor(Number(stored?.revealed) || 0)));
   let diffOn = false;
-  const snapshot = () => ({ draft: { ...draft }, best, revealed });
+  const snapshot = () => ({ draft: { ...draft }, best, revealed, revision: exercise.revision ?? 1 });
   const filename = name => exercise.filename ?? languageName[name];
 
   function addHint(index) {
@@ -305,7 +306,10 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
         actual.getContext('2d').drawImage(canvas, 0, 0);
         const areas = report.regions.slice(0, 4).map(region => '<li>' + region.name +
           ' <span>· ' + region.pixels.toLocaleString('vi-VN') + ' điểm ảnh</span></li>').join('');
-        const checks = exercise.checks ? inspectStructure(source.css, exercise) : [];
+        const checks = [
+          ...(exercise.checks ? inspectStructure(source.css, exercise) : []),
+          ...(exercise.markupChecks ? inspectStructure(source.html, { format: 'html', checks: exercise.markupChecks }) : []),
+        ];
         const missing = checks.filter(check => !check.passed);
         const score = Math.min(report.score, checklistScore(checks, missing));
         diffButton.hidden = !areas;

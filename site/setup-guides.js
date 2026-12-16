@@ -257,7 +257,7 @@ const guides = {
     ...steps(
       'Trong pgAdmin, mở cây Servers. Nếu server đã được đăng ký, mở nó và nhập mật khẩu role postgres. Nếu chưa, nhấp phải Servers → Register → Server.',
       'Ở tab General đặt tên hiển thị `PostgreSQL local`. Ở tab Connection, điền theo bảng bên dưới, bấm Save, rồi mở cây Databases.',
-      'Nhấp phải database mặc định `postgres` → Query Tool. Nhập riêng câu `CREATE DATABASE web_study;` rồi bấm Execute. Nếu `web_study` đã có, chuyển sang database đó.',
+      'Nhấp phải database mặc định `postgres` → Query Tool. Nhập riêng câu `CREATE DATABASE web_study WITH TEMPLATE template0 ENCODING \'UTF8\';` rồi bấm Execute. UTF8 lưu được chữ Việt. Nếu `web_study` đã có, chuyển sang database đó và kiểm tra encoding trước khi học.',
       'Refresh Databases, nhấp phải `web_study` → Query Tool. Chạy hai câu truy vấn kiểm tra ở cuối phần này. Xem kết quả trong Data Output và trạng thái thực thi trong Messages.',
     ),
     table([
@@ -305,7 +305,7 @@ const applicationSetups = {
     heading('Chuẩn bị PostgreSQL và gói pg'),
     ...steps(
       'Nếu chưa có PostgreSQL, mở giáo trình PostgreSQL, Bài 01 để cài server và pgAdmin. Kết nối đến server local bằng cổng đã chọn.',
-      'Trong pgAdmin mở Query Tool của database `postgres`. Chạy riêng `CREATE DATABASE node_study;`, rồi mở Query Tool của database `node_study` và chạy mẫu tạo bảng bên dưới.',
+      'Trong pgAdmin mở Query Tool của database `postgres`. Chạy riêng `CREATE DATABASE node_study WITH TEMPLATE template0 ENCODING \'UTF8\';`, rồi mở Query Tool của database `node_study` và chạy mẫu tạo bảng bên dưới.',
       'Quay lại VS Code. Trong terminal tại thư mục có `package.json`, chạy `npm.cmd install pg` rồi `npm.cmd ls pg` để kiểm tra gói đã được cài.',
       'Đặt `DATABASE_URL` trong `.env` và thêm dòng `.env` vào `.gitignore`. Dùng đúng tên database và cổng local. Chuỗi kết nối mẫu ở phần sau cho biết chỗ thay giá trị trên máy.',
     ),

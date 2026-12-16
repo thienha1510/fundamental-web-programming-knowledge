@@ -1,7 +1,7 @@
 export default [
 `Lệnh nào thường in phiên bản Node trước khi tạo ứng dụng?|node -v|node versions.js|npm run version-node
 Lệnh npm nào kiểm tra phiên bản npm?|npm -v|npm run dev|npm ci --version-only
-Để tạo ứng dụng Next.js mới, lệnh nào phù hợp?|npx create-next-app@latest learn-next|npm start create-next-app learn-next|node app/page.js --init
+Để tạo ứng dụng Next.js mới, lệnh nào phù hợp?|npx create-next-app@16 learn-next|npm start create-next-app learn-next|node app/page.js --init
 Sau khi tạo dự án tên learn-next, chạy npm run dev từ đâu?|Thư mục learn-next có package.json|Bất kỳ thư mục nào có terminal|Bên trong app/lessons
 Tệp app/page.jsx đại diện cho route nào?|/|/app|/page
 Script dev phục vụ mục đích gì?|Chạy môi trường phát triển và xem thay đổi|Luôn tạo bản production cuối|Chỉ chạy bài kiểm thử

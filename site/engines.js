@@ -1,3 +1,6 @@
+import { analyze, inspectCommands, normalizeTerminal } from './code-analysis.js';
+import { semanticChecks } from './semantic-checks.js';
+
 const XHTML = 'http://www.w3.org/1999/xhtml';
 const artHeight = 280;
 const background = [243, 246, 252];
@@ -170,6 +173,22 @@ const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 export function inspectStructure(source, exercise) {
   let markup;
   let json;
+  let analysis;
+  if (exercise.filename?.endsWith('.txt')) {
+    const result = inspectCommands(source, exercise.title);
+    if (result) return exercise.checks.map(([label], index) => ({ label, passed: Boolean(result[index]) }));
+  }
+  const javascript = /\.(?:[cm]?js|jsx)$/.test(exercise.filename ?? '');
+  if (javascript) {
+    try {
+      analysis = analyze(source);
+    } catch (error) {
+      const position = error.loc ? ` Dòng ${error.loc.line}, cột ${error.loc.column + 1}.` : '';
+      return [{ label: 'Sửa lỗi cú pháp trước khi chấm.' + position + ' ' + error.message, passed: false }];
+    }
+    const semantic = semanticChecks[exercise.title];
+    if (semantic) return exercise.checks.map(([label], index) => ({ label, passed: Boolean(semantic[index]?.(analysis.root)) }));
+  }
   if (exercise.format === 'html') {
     // No parsed markup is attached to the active page.
     markup = new DOMParser().parseFromString(source, 'text/html');
@@ -180,12 +199,19 @@ export function inspectStructure(source, exercise) {
       return exercise.checks.map(([label]) => ({ label, passed: false }));
     }
   }
-  const code = markup ? source.replace(/<!--[\s\S]*?-->/g, '') : json ? source
+  if (exercise.filename?.endsWith('.txt')) source = normalizeTerminal(source);
+  // Remove parser-identified comments without accidentally removing URL strings.
+  if (analysis) {
+    for (const comment of [...analysis.comments].reverse()) source = source.slice(0, comment.start) +
+      source.slice(comment.start, comment.end).replace(/[^\n]/g, ' ') + source.slice(comment.end);
+  }
+  const code = markup ? source.replace(/<!--[\s\S]*?-->/g, '') : json || analysis ? source
     : source.split('\n').filter(line => !/^\s*(?:\/\/|--|\/\*|\*)/.test(line)).join('\n');
 
   return exercise.checks.map(([label, condition, expected]) => {
     let passed;
     if (condition instanceof RegExp) {
+      condition.lastIndex = 0;
       passed = condition.test(code);
     } else if (exercise.filename === 'package.json') {
       const path = JSON.parse(condition).split('.');

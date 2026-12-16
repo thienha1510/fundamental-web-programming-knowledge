@@ -6,6 +6,8 @@ import { quizFor } from './quizzes.js';
 import { mountPractice } from './lab.js';
 import { codeBlock, escapeHTML as esc, highlight, inline } from './present.js';
 import { icon } from './icons.js';
+import { projectCode } from './project-reader.js';
+import { projects, projectRubrics, studyRoute } from './study-resources.js';
 
 const main = document.querySelector('#main');
 const desktopOutline = document.querySelector('#desktop-outline');
@@ -86,7 +88,8 @@ function loadState() {
       const taskKey = key + '/' + task.id;
       const entry = stored.labs?.[taskKey] ?? (task.id === 'legacy' ? stored.labs?.[key] : null);
       if (entry && typeof entry === 'object') {
-        const best = Number.isFinite(entry.best) ? Math.max(0, Math.min(100, entry.best)) : 0;
+        const best = task.revision && entry.revision !== task.revision ? 0
+          : Number.isFinite(entry.best) ? Math.max(0, Math.min(100, entry.best)) : 0;
         labs.set(taskKey, { ...entry, best });
       }
     }
@@ -305,6 +308,17 @@ function courseExams(course) {
     }).join('') + '</div></section>';
 }
 
+function courseResources(course) {
+  const project = projects[course.id];
+  return '<section class="project-kit" aria-labelledby="project-kit-title"><h2 id="project-kit-title">Tự học trên máy</h2>' +
+    '<p>' + esc(project.needs) + '. Bản mẫu gồm tệp đầy đủ, hướng dẫn từng bước, ca lỗi và tiêu chí nghiệm thu.</p>' +
+    '<a class="button button-secondary" download href="downloads/' + project.id + '.zip">Tải ' + esc(project.name) + ' (ZIP)</a>' +
+    projectCode(project.id, 'README.md') +
+    '<details class="project-source"><summary>Lộ trình giữa các giáo trình</summary><ol>' + studyRoute.map(([title, description]) =>
+      '<li><strong>' + esc(title) + '</strong>: ' + esc(description) + '</li>').join('') + '</ol><p>' +
+    'Các đề thi chấm phạm vi bài học. Hãy nghiệm thu dự án ở bài 10 để kiểm tra khả năng tích hợp ứng dụng.</p></details></section>';
+}
+
 function coursePage(course) {
   const next = firstUnfinished(course);
   const first = next ?? course.lessons[0];
@@ -324,7 +338,7 @@ function coursePage(course) {
     '<pre class="hero-lines">' + data.code.split('\n').map((_, i) => i + 1).join('\n') +
     '</pre><pre>' + highlight(data.code) + '</pre></div></div><div class="hero-output"><span class="hero-signal">' +
     icon('play') + '</span><div><small>Kết quả</small><strong>' + esc(data.result) + '</strong></div></div></div></section>' +
-    '<section aria-labelledby="course-lessons"><header class="section-head"><div><h2 id="course-lessons">Các bài học</h2>' +
+    courseResources(course) + '<section aria-labelledby="course-lessons"><header class="section-head"><div><h2 id="course-lessons">Các bài học</h2>' +
     '<p>' + count + ' / ' + course.lessons.length + ' bài hoàn thành</p></div><div class="course-filters" role="group" aria-label="Lọc bài học">' +
     Object.entries(filterNames).map(([key, label]) => '<button type="button" data-filter="' + key + '" aria-pressed="' +
       (key === filter) + '">' + label + '</button>').join('') + '</div></header>' +
@@ -356,6 +370,9 @@ function readingBlocks(blocks) {
       block.items.map(([label, url]) => '<li><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
         esc(label) + '</a></li>').join('') + '</ul>');
     if (block.type === 'code') elements.push(codeBlock(block.label, block.text));
+    if (block.type === 'project-code') elements.push(projectCode(block.project, block.path));
+    if (block.type === 'study-links') elements.push('<ul class="study-links">' + block.items.map(item =>
+      '<li><a href="' + esc(item.href) + '"' + (item.download ? ' download' : '') + '>' + esc(item.label) + '</a></li>').join('') + '</ul>');
     if (block.type === 'step' || block.type === 'bullet') {
       const tag = block.type === 'step' ? 'ol' : 'ul';
       const start = block.type === 'step' && block.n !== 1 ? ' start="' + block.n + '"' : '';
@@ -428,6 +445,7 @@ function showExam(course, exam, signal) {
   const record = state.exams.get(key) ?? readExamRecord();
   main.innerHTML = examMarkup({
     title: exam.title,
+    rubric: projectRubrics[course.id],
     track: course.short,
     courseHref: href(course),
     previousHref: href(course, exam.lessons.at(-1)),

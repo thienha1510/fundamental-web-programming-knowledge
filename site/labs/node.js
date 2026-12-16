@@ -9,9 +9,9 @@ export default [
   [
     F('Khởi tạo npm và khai báo script', 'Điền package.json gồm type="module" và scripts.start="node index.js".', 'package.json', '{\n  "type": "module",\n  "scripts": {"start": "node index.js"}\n}', [['Chế độ ES module','"type"','module'],['Script start','"scripts.start"','node index.js']], ['Package.json là JSON hợp lệ.', 'Type đặt ở cấp ngoài cùng.', 'Start nằm trong object scripts.']),
     L,
-    F('Phân tách module theo dự án', 'Trong server.js, import readFile từ node:fs/promises và parsePort từ ./config.js. Export named async function loadConfig(file, rawPort) trả object {text, port}. Đọc file kiểu utf8 và lấy port từ parsePort(rawPort).', 'server.js',
-      'import { readFile } from "node:fs/promises";\nimport { parsePort } from "./config.js";\nexport async function loadConfig(file, rawPort) {\n  const text = await readFile(file, "utf8");\n  return {text, port:parsePort(rawPort)};\n}',
-      [['Module Node.js', /import\s*\{\s*readFile\s*\}\s*from\s*['"]node:fs\/promises['"]/], ['Module tương đối', /import\s*\{\s*parsePort\s*\}\s*from\s*['"]\.\/config\.js['"]/], ['API module', /export\s+async\s+function\s+loadConfig\(/], ['Đọc văn bản', /text\s*=\s*await\s+readFile\(\s*file\s*,\s*['"]utf8['"]\s*\)/], ['Đưa giá trị vào kết quả', /return\s*\{\s*text\s*,\s*port\s*:\s*parsePort\(\s*rawPort\s*\)/]],
+    F('Phân tách module theo dự án', 'Trong server.js, import readFile từ node:fs/promises và getPort từ ./config.js. Export named async function loadConfig(file, rawPort) trả object {text, port}. Đọc file kiểu utf8 và lấy port từ getPort(rawPort).', 'server.js',
+      'import { readFile } from "node:fs/promises";\nimport { getPort } from "./config.js";\nexport async function loadConfig(file, rawPort) {\n  const text = await readFile(file, "utf8");\n  return {text, port:getPort(rawPort)};\n}',
+      [['Module Node.js', /import\s*\{\s*readFile\s*\}\s*from\s*['"]node:fs\/promises['"]/], ['Module tương đối', /import\s*\{\s*getPort\s*\}\s*from\s*['"]\.\/config\.js['"]/], ['API module', /export\s+async\s+function\s+loadConfig\(/], ['Đọc văn bản', /text\s*=\s*await\s+readFile\(\s*file\s*,\s*['"]utf8['"]\s*\)/], ['Đưa giá trị vào kết quả', /return\s*\{\s*text\s*,\s*port\s*:\s*getPort\(\s*rawPort\s*\)/]],
       ['Phân biệt module tích hợp và module tương đối.', 'Module tương đối ESM dùng đường dẫn có phần đuôi .js.', 'Chờ đọc file và chuyển port trước khi trả dữ liệu.']),
   ],
   [

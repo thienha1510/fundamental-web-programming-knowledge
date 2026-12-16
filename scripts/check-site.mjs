@@ -1,0 +1,90 @@
+import { chromium } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { courses } from '../site/curriculum.js';
+import { practicesFor } from '../site/practices.js';
+
+const listener = createServer();
+await new Promise(resolve=>listener.listen(0,'127.0.0.1',resolve));
+const port=listener.address().port;
+await new Promise(resolve=>listener.close(resolve));
+const root=fileURLToPath(new URL('../',import.meta.url));
+const server=spawn(process.execPath,['scripts/serve.mjs'],{cwd:root,env:{...process.env,PORT:String(port)},stdio:'ignore',windowsHide:true});
+const base=`http://127.0.0.1:${port}/fundamental-web-programming-knowledge/`;
+let browser;
+try {
+  for(let i=0;i<30;i++){try{if((await fetch(base)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+  browser=await chromium.launch({headless:true});
+  const context=await browser.newContext({viewport:{width:1280,height:900},permissions:['clipboard-read','clipboard-write']});
+  const labs={},exams={};
+  for(const c of courses){
+    for(const l of c.lessons)for(const task of practicesFor(c.id,l.id))labs[c.id+'/'+l.id+'/'+task.id]={best:100,revision:task.revision??1};
+    for(const level of ['1','2','3'])exams[c.id+'/'+level]={quizBest:20,tasks:[{best:100},{best:100}]};
+  }
+  await context.addInitScript(profile=>{ if(window===top) localStorage.setItem('web-foundations-v1',JSON.stringify(profile)); },{labs,exams});
+  const page=await context.newPage();
+  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base);
+  await page.locator('#project-kit-title').waitFor();
+  for(const course of courses)for(const lesson of course.lessons){
+    await page.goto(base+'#/'+course.id+'/'+lesson.id);
+    await page.locator('#guided-lab').waitFor();
+    assert.equal(await page.locator('.book-exercises li').count(),5);
+    assert.equal(await page.locator('.project-source').count(),lesson.sections.flatMap(s=>s.blocks).filter(b=>b.type==='project-code').length);
+  }
+  console.log('50 bài: phần tự học, năm câu tự luyện và tệp nguồn hiển thị đúng.');
+  const summary=await page.evaluate(async()=>{
+    const {courses}=await import('./curriculum.js');
+    const {practicesFor}=await import('./practices.js');
+    const {examFor}=await import('./exams.js');
+    const {inspectStructure,drawArt,visualMatch,runJavaScript,runPostgres,sqlMatch}=await import('./engines.js');
+    let structures=0,visuals=0;
+    for(const c of courses)for(const t of [...c.lessons.flatMap(l=>practicesFor(c.id,l.id)),...['1','2','3'].flatMap(l=>examFor(c.id,l).tasks)]){
+      if(t.kind==='structure'){
+        const result=inspectStructure(Object.values(t.solution)[0],t);
+        if(result.some(r=>!r.passed))throw Error(t.title+': '+JSON.stringify(result)); structures++;
+      }
+      if(t.kind==='visual'){
+        const a=document.createElement('canvas'),b=document.createElement('canvas');
+        await drawArt(a,t.solution.html,t.solution.css,t.width); await drawArt(b,t.solution.html,t.solution.css,t.width);
+        if(visualMatch(a,b)!==100)throw Error(t.title);
+        if(t.markupChecks && inspectStructure(t.solution.html,{format:'html',checks:t.markupChecks}).some(r=>!r.passed))throw Error('Semantics: '+t.title);
+        visuals++;
+      }
+    }
+    const task=practicesFor('nextjs','06')[2];
+    if((await runJavaScript(task.solution.js,task.tests)).some(r=>!r.passed))throw Error('Loader browser');
+    const sql=practicesFor('postgresql','03')[0];
+    if(sqlMatch(await runPostgres(sql.solution.sql),sql.expected)!==100)throw Error('PGlite browser');
+    const form=practicesFor('html-css','03')[1];
+    if(inspectStructure(form.solution.html.replace(' required',''),{format:'html',checks:form.markupChecks}).every(r=>r.passed))throw Error('Required không được chấm');
+    return {structures,visuals,loaderCases:task.tests.length};
+  });
+  console.log('Browser graders:',summary);
+  await mkdir(new URL('../test-results/screenshots/',import.meta.url),{recursive:true});
+  for(const width of [360,768,1280]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
+      await page.goto(base+'#/nextjs'); await page.locator('#project-kit-title').waitFor();
+      await page.locator('.project-kit > details').first().locator('summary').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tràn trang dự án '+width);
+      await page.screenshot({path:new URL(`../test-results/screenshots/course-${width}-${theme}.png`,import.meta.url).pathname.slice(process.platform==='win32'?1:0)});
+      await page.goto(base+'#/nextjs/07');await page.locator('#guided-lab').waitFor();
+      await page.locator('#guided-lab details').first().locator('summary').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tràn mã nguồn '+width);
+      await page.screenshot({path:new URL(`../test-results/screenshots/lesson-${width}-${theme}.png`,import.meta.url).pathname.slice(process.platform==='win32'?1:0)});
+    }
+  }
+  // Exercise the actual beginner gate using npm.cmd, rather than only calling its helper.
+  await page.goto(base+'#/nextjs/01');await page.getByRole('button',{name:/Dễ/}).first().click();
+  await page.locator('.lab textarea').fill('node --version\nnpm.cmd --version');
+  await page.locator('.run-button').click();
+  await page.locator('.lab-status').filter({hasText:/2\/2/}).waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('360/768/1280px, light/dark, nguồn mở rộng và npm.cmd trên UI đạt.');
+  await context.close();
+} finally {await browser?.close();server.kill();}
