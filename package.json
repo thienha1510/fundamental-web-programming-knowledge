@@ -1,0 +1,17 @@
+{
+  "name": "fundamental-web-programming-knowledge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/prepare-site.mjs",
+    "start": "npm run build && node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@fontsource/be-vietnam-pro": "5.3.1"
+  }
+}

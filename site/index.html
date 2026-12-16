@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta property="og:site_name" content="fundamental-web-programming-knowledge">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="50 bài học lập trình web tiếng Việt với ví dụ, trắc nghiệm và bài tập chạy ngay trong trình duyệt.">
+  <title>Web Foundations · Học lập trình web</title>
+  <link rel="icon" href="./icon.png" type="image/png">
+  <link rel="stylesheet" href="./vendor/font/type.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Đến nội dung chính</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#/html-css" class="brand" aria-label="Web Foundations, trang giáo trình">
+        <span class="brand-symbol" aria-hidden="true">&lt;/&gt;</span>
+        <span>Web Foundations</span>
+      </a>
+      <div class="header-actions">
+        <button type="button" class="header-button outline-toggle" id="outline-toggle">
+          <span class="menu-icon" aria-hidden="true"></span><span>Lộ trình</span>
+        </button>
+        <button type="button" class="header-button search-trigger" id="search-trigger">
+          <span class="search-icon" aria-hidden="true"></span><span>Tìm bài học</span><kbd>Ctrl K</kbd>
+        </button>
+        <span class="header-progress" id="header-progress"><span class="progress-dot" aria-hidden="true"></span>0/50 bài</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="site-shell">
+    <aside class="desktop-outline" id="desktop-outline" aria-label="Lộ trình giáo trình"></aside>
+    <div class="main-shell">
+      <nav class="course-tabs" id="course-tabs" aria-label="Các giáo trình"></nav>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <dialog id="search-dialog" aria-labelledby="search-heading">
+    <div class="dialog-header">
+      <h2 id="search-heading">Tìm bài học</h2>
+      <button type="button" class="icon-button dialog-close" aria-label="Đóng cửa sổ tìm kiếm">×</button>
+    </div>
+    <label for="search-query" class="visually-hidden">Tên bài hoặc chủ đề</label>
+    <input id="search-query" type="search" placeholder="Ví dụ Flexbox, JOIN, Route Handler…" autocomplete="off">
+    <div class="search-results" id="search-results"></div>
+  </dialog>
+
+  <dialog id="outline-dialog" aria-labelledby="outline-heading">
+    <div class="dialog-header">
+      <h2 id="outline-heading">Lộ trình học</h2>
+      <button type="button" class="icon-button dialog-close" aria-label="Đóng lộ trình">×</button>
+    </div>
+    <div id="mobile-outline"></div>
+  </dialog>
+
+  <dialog id="image-dialog" aria-labelledby="image-heading">
+    <div class="dialog-header">
+      <h2 id="image-heading">Hình minh họa</h2>
+      <button type="button" class="icon-button dialog-close" aria-label="Đóng hình minh họa">×</button>
+    </div>
+    <figure id="enlarged-image"></figure>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <noscript><p class="noscript">Bật JavaScript để mở 50 bài học và chạy bài tập trong trình duyệt.</p></noscript>
+</body>
+</html>

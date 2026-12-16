@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Môi trường bài tập JavaScript</title>
+</head>
+<body>
+<script>
+  function workerProgram() {
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    function canonical(value) {
+      return JSON.stringify(value, (_, item) => {
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          return Object.fromEntries(Object.entries(item).sort(([left], [right]) => left.localeCompare(right)));
+        }
+        return item;
+      });
+    }
+    self.onmessage = async ({ data }) => {
+      const results = [];
+      const quietConsole = Object.freeze({ log() {}, info() {}, warn() {}, error() {}, debug() {} });
+      for (const { expression, expected } of data.tests) {
+        try {
+          const task = new AsyncFunction('console', '"use strict";\n' + data.code + '\nreturn (' + expression + ');');
+          const actual = await task(quietConsole);
+          const serialized = canonical(actual);
+          results.push({
+            actual: (serialized ?? 'undefined').slice(0, 800),
+            passed: serialized === canonical(expected),
+          });
+        } catch (error) {
+          results.push({ actual: String(error.message ?? error).slice(0, 800), passed: false });
+        }
+      }
+      self.postMessage({ results });
+    };
+  }
+
+  addEventListener('message', event => {
+    if (event.source !== parent || event.data?.type !== 'run' || !event.ports[0]) return;
+    const reply = event.ports[0];
+    const url = URL.createObjectURL(new Blob(['(' + workerProgram.toString() + ')()'], { type: 'text/javascript' }));
+    let worker;
+    let timeout;
+    function done(result) {
+      clearTimeout(timeout);
+      worker?.terminate();
+      URL.revokeObjectURL(url);
+      reply.postMessage(result);
+      reply.close();
+    }
+    try {
+      worker = new Worker(url);
+      timeout = setTimeout(() => done({ error: 'Mã chạy quá thời gian. Kiểm tra vòng lặp hoặc Promise đang chờ.' }), 2600);
+      worker.onmessage = ({ data }) => done(data);
+      worker.onerror = () => done({ error: 'Không khởi động được môi trường JavaScript.' });
+      worker.postMessage(event.data.payload);
+    } catch {
+      done({ error: 'Trình duyệt chưa cho phép trình chạy JavaScript cách ly.' });
+    }
+  });
+</script>
+</body>
+</html>

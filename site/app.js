@@ -1,0 +1,403 @@
+import { courses } from './curriculum.js';
+import { practiceFor } from './practices.js';
+import { quizFor } from './quizzes.js';
+import { mountPractice } from './lab.js';
+import { codeBlock, escapeHTML as esc, highlight, inline } from './present.js';
+
+const main = document.querySelector('#main');
+const desktopOutline = document.querySelector('#desktop-outline');
+const mobileOutline = document.querySelector('#mobile-outline');
+const tabs = document.querySelector('#course-tabs');
+const progress = document.querySelector('#header-progress');
+const searchDialog = document.querySelector('#search-dialog');
+const outlineDialog = document.querySelector('#outline-dialog');
+const imageDialog = document.querySelector('#image-dialog');
+const searchQuery = document.querySelector('#search-query');
+const searchResults = document.querySelector('#search-results');
+
+const icons = { 'html-css': '</>', javascript: 'JS', nextjs: 'N', nodejs: '⟶', postgresql: 'SQL' };
+const heroInfo = {
+  'html-css': {
+    title: 'HTML & CSS',
+    summary: 'Từ trang web đầu tiên đến giao diện thích ứng. Học cách viết HTML có ngữ nghĩa, tạo bố cục bằng CSS và kiểm tra kết quả ngay trong trình duyệt.',
+    file: 'index.html', result: 'Trang đầu tiên',
+    code: '<main class="web">\n  <h1>Trang đầu tiên</h1>\n  <p>Tôi đang học HTML.</p>\n</main>',
+  },
+  javascript: {
+    title: 'JavaScript',
+    summary: 'Viết chương trình đầu tiên, làm việc với dữ liệu, sự kiện và API. Dùng danh sách việc học để luyện DOM, bất đồng bộ và kiểm thử.',
+    file: 'main.js', result: '["HTML"]',
+    code: 'const done = lessons\n  .filter(lesson => lesson.done)\n  .map(lesson => lesson.title);\nconsole.log(done);',
+  },
+  nextjs: {
+    title: 'Next.js',
+    summary: 'Từ component React đến cổng bài học App Router. Làm quen với trang, điều hướng, dữ liệu phía server và phiên bản production.',
+    file: 'app/lessons/page.js', result: '/lessons/html',
+    code: 'export default async function Page() {\n  const lessons = await getLessons();\n  return <LessonList items={lessons} />;\n}',
+  },
+  nodejs: {
+    title: 'Node.js',
+    summary: 'Chạy JavaScript ngoài trình duyệt, đọc tệp, xử lý HTTP và xây REST API quản lý việc học bằng Express.',
+    file: 'app.js', result: '200 OK',
+    code: 'app.get("/health", (_req, res) => {\n  res.json({ ok: true });\n});\n\n// GET /health',
+  },
+  postgresql: {
+    title: 'PostgreSQL',
+    summary: 'Tạo bảng, truy vấn dữ liệu và viết báo cáo. Thực hành với cơ sở dữ liệu đăng ký khóa học ngay trên trình duyệt.',
+    file: 'query.sql', result: '2 khóa học',
+    code: 'SELECT title, fee\nFROM courses\nORDER BY fee DESC, id ASC\nLIMIT 2;',
+  },
+};
+
+const lookup = new Map(courses.map(course => [course.id, course]));
+const lessonIndex = courses.flatMap(course => course.lessons.map(lesson => ({ course, lesson })));
+const storageKey = 'web-foundations-v1';
+const state = loadState();
+let route = { course: courses[0], lesson: null };
+let lessonController;
+let toastTimer;
+
+function loadState() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+    const keys = new Set(lessonIndex.map(({ course, lesson }) => course.id + '/' + lesson.id));
+    return {
+      completed: new Set(Array.isArray(stored?.completed) ? stored.completed.filter(key => keys.has(key)) : []),
+      labs: new Map(stored?.labs && typeof stored.labs === 'object' ? Object.entries(stored.labs).filter(([key]) => keys.has(key)) : []),
+    };
+  } catch {
+    return { completed: new Set(), labs: new Map() };
+  }
+}
+
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({
+      completed: [...state.completed],
+      labs: Object.fromEntries(state.labs),
+    }));
+  } catch {
+    // Learning remains available when local storage is restricted.
+  }
+}
+
+function href(course, lesson) {
+  return '#/' + course.id + (lesson ? '/' + lesson.id : '');
+}
+
+const lessonKey = (course, lesson) => course.id + '/' + lesson.id;
+const isComplete = (course, lesson) => state.completed.has(lessonKey(course, lesson));
+const countCourse = course => course.lessons.filter(lesson => isComplete(course, lesson)).length;
+const trackIcon = course => '<span class="track-icon" data-track="' + course.id + '" aria-hidden="true">' + esc(icons[course.id]) + '</span>';
+
+function readRoute() {
+  const parts = location.hash.slice(1).split('/').filter(Boolean);
+  const course = lookup.get(parts[0]) ?? courses[0];
+  return { course, lesson: course.lessons.find(lesson => lesson.id === parts[1]) ?? null };
+}
+
+function groupsFor(course) {
+  return course.path.map(([label], index) => {
+    const range = label.match(/(\d+)\D+(\d+)$/);
+    const first = range ? Number(range[1]) - 1 : index * 3;
+    const last = range ? Number(range[2]) : (index === 2 ? 10 : first + 3);
+    return { label: label.split('·')[0].trim(), lessons: course.lessons.slice(first, last) };
+  });
+}
+
+function outline(course, selected, isDesktop) {
+  const count = countCourse(course);
+  return (isDesktop ? '<h2 class="outline-title">Lộ trình học</h2>' : '') +
+    '<div class="outline-course"><p class="outline-course-name">' + trackIcon(course) + esc(course.title) + '</p>' +
+    '<div class="side-progress"><progress max="' + course.lessons.length + '" value="' + count +
+    '" aria-label="Tiến độ ' + esc(course.title) + '"></progress><span>' + count + '/' + course.lessons.length +
+    ' bài hoàn thành</span></div></div>' +
+    '<nav aria-label="Các bài học">' + groupsFor(course).map(group =>
+      '<div class="outline-group"><h3>' + esc(group.label) + '</h3><ul class="outline-lessons">' + group.lessons.map(lesson => {
+        const done = isComplete(course, lesson);
+        return '<li><a class="outline-link" href="' + href(course, lesson) + '"' +
+          (selected?.id === lesson.id ? ' aria-current="page"' : '') + '><span class="outline-number' + (done ? ' complete' : '') +
+          '"><span aria-hidden="true">' + (done ? '✓' : lesson.id) + '</span>' +
+          (done ? '<span class="visually-hidden">Đã hoàn thành. </span>' : '') + '</span>' +
+          '<span>' + esc(lesson.title) + '</span></a></li>';
+      }).join('') + '</ul></div>').join('') + '</nav>' +
+    '<p class="outline-note">Tiến độ lưu trên trình duyệt này.</p>';
+}
+
+function renderNavigation() {
+  const { course, lesson } = route;
+  desktopOutline.innerHTML = outline(course, lesson, true);
+  if (outlineDialog.open) mobileOutline.innerHTML = outline(course, lesson, false);
+  tabs.innerHTML = courses.map(item => '<a class="track-tab" href="' + href(item) + '"' +
+    (course.id === item.id ? ' aria-current="page"' : '') + '>' + trackIcon(item) + esc(item.short) + '</a>').join('');
+  progress.innerHTML = '<span class="progress-dot" aria-hidden="true"></span>' + state.completed.size + '/' + lessonIndex.length + ' bài';
+  progress.setAttribute('aria-label', 'Đã hoàn thành ' + state.completed.size + ' trên ' + lessonIndex.length + ' bài');
+}
+
+function coursePage(course) {
+  const first = course.lessons.find(lesson => !isComplete(course, lesson)) ?? course.lessons[0];
+  const data = heroInfo[course.id];
+  const count = countCourse(course);
+  return '<div class="hero"><div><div class="hero-kicker">Từ nhập môn đến fresher</div>' +
+    '<h1 tabindex="-1">' + esc(data.title) + '</h1><p>' + esc(data.summary) + '</p>' +
+    '<div class="hero-actions"><a class="button button-bright" href="' + href(course, first) + '">' +
+    (count === course.lessons.length ? 'Ôn tập từ đầu' : count ? 'Tiếp tục học' : 'Bắt đầu học') +
+    ' <span aria-hidden="true">→</span></a><span class="hero-count">' + course.lessons.length + ' bài học · 1 dự án</span></div></div>' +
+    '<div class="hero-visual" aria-hidden="true"><div class="hero-code"><div class="hero-code-head"><i></i><i></i><i></i><span>' +
+    esc(data.file) + '</span></div><pre>' + highlight(data.code) + '</pre></div><div class="hero-output"><small>Kết quả</small><strong>' +
+    esc(data.result) + '</strong></div></div></div>' +
+    '<section aria-labelledby="course-lessons"><header class="section-head"><div><h2 id="course-lessons">Các bài học</h2>' +
+    '<p>Học theo thứ tự trong giáo trình và luyện tập sau mỗi bài.</p></div><span class="section-count">' + count + '/' +
+    course.lessons.length + ' hoàn thành</span></header><div class="lesson-grid">' +
+    course.lessons.map(lesson => {
+      const done = isComplete(course, lesson);
+      const practice = practiceFor(course.id, lesson.id);
+      const kind = Number(lesson.id) === 10 ? 'Dự án' : practice ? 'Có thực hành' : 'Có trắc nghiệm';
+      return '<a class="lesson-card' + (done ? ' card-completed' : '') + '" href="' + href(course, lesson) +
+        '"><div class="card-top"><span class="card-number">' + lesson.id + '</span><span class="card-kind">' +
+        (done ? 'Đã hoàn thành' : kind) + '</span></div><h3>' + esc(lesson.title) +
+        '</h3><p>' + inline(lesson.goal) + '</p><span class="card-arrow" aria-hidden="true">↗</span></a>';
+    }).join('') + '</div></section>' +
+    '<details class="sources"><summary>Tài liệu tham khảo</summary><ul>' +
+    course.sources.map(([name, url, description]) => '<li><a href="' + esc(url) + '" rel="noopener noreferrer" target="_blank">' +
+      esc(name) + '</a>. ' + esc(description) + '</li>').join('') + '</ul></details>' +
+    '<p class="site-foot">Web Foundations · Giáo trình lập trình web tiếng Việt</p>';
+}
+
+function readingBlocks(blocks) {
+  const elements = [];
+  for (let index = 0; index < blocks.length; index++) {
+    const block = blocks[index];
+    if (block.type === 'text') elements.push('<p>' + inline(block.text) + '</p>');
+    if (block.type === 'heading') elements.push('<h3>' + inline(block.text) + '</h3>');
+    if (block.type === 'code') elements.push(codeBlock(block.label, block.text));
+    if (block.type === 'step' || block.type === 'bullet') {
+      const tag = block.type === 'step' ? 'ol' : 'ul';
+      const start = block.type === 'step' && block.n !== 1 ? ' start="' + block.n + '"' : '';
+      const items = [block.text];
+      while (blocks[index + 1]?.type === block.type) {
+        index++;
+        items.push(blocks[index].text);
+      }
+      elements.push('<' + tag + start + '>' + items.map(item => '<li>' + inline(item) + '</li>').join('') + '</' + tag + '>');
+    }
+    if (block.type === 'table') elements.push(
+      '<div class="term-table"><table><thead><tr><th scope="col">Cú pháp hoặc thuật ngữ</th>' +
+      '<th scope="col">Tác dụng trong ví dụ</th></tr></thead><tbody>' +
+      block.rows.map(row => '<tr>' + row.map(cell => '<td>' + inline(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>');
+    if (block.type === 'image') elements.push(
+      '<figure class="lesson-figure"><button type="button" data-expand aria-label="Phóng to hình minh họa"><img src="' +
+      esc(block.src) + '" width="' + block.width + '" height="' + block.height + '" loading="lazy" alt="' +
+      esc(block.caption) + '"></button><figcaption>' + inline(block.caption) + '</figcaption></figure>');
+  }
+  return elements.join('');
+}
+
+function quizMarkup(quiz) {
+  return '<form class="quiz"><fieldset><legend>' + esc(quiz.question) + '</legend>' +
+    quiz.choices.map((choice, index) => '<label><input type="radio" name="choice" value="' + index +
+      '" required><span>' + esc(choice) + '</span></label>').join('') +
+    '</fieldset><button type="submit" class="button button-primary">Kiểm tra câu trả lời</button><p class="quiz-feedback" role="status"></p></form>';
+}
+
+function lessonPage(course, lesson, quiz, practice) {
+  const index = Number(lesson.id) - 1;
+  const done = isComplete(course, lesson);
+  const nav = [[course.lessons[index - 1], '← Bài trước'], [course.lessons[index + 1], 'Bài tiếp →']];
+  return '<article><header class="lesson-hero"><div class="breadcrumb"><a href="' + href(course) + '">' +
+    esc(course.short) + '</a><span aria-hidden="true">/</span><span>Bài ' + lesson.id + ' / ' +
+    course.lessons.length + '</span></div><h1 tabindex="-1">' + esc(lesson.title) + '</h1><p>' + inline(lesson.goal) +
+    '</p><nav class="jump-links" aria-label="Đi đến phần trong bài">' + lesson.sections.map((section, i) =>
+      '<button type="button" data-jump="part-' + i + '">' + esc(section.title) + '</button>').join('') +
+      '<button type="button" data-jump="exercises">Đến bài tập ↓</button></nav></header><div class="lesson-content">' +
+    lesson.sections.map((section, i) => '<section class="reading-part" id="part-' + i + '" aria-labelledby="heading-' + i +
+      '"><h2 id="heading-' + i + '" tabindex="-1">' + esc(section.title) + '</h2><div class="reading-body">' +
+      readingBlocks(section.blocks) + '</div></section>').join('') +
+    '<section class="exercise-section" id="exercises" aria-labelledby="exercise-title"><h2 id="exercise-title" tabindex="-1">Bài tập</h2>' +
+    '<p class="exercise-lead">Kiểm tra kiến thức, sau đó thử tự giải các câu trong giáo trình.</p>' +
+    quizMarkup(quiz) + (practice ? '<section class="practice" id="practice" aria-label="Thực hành tương tác"></section>' : '') +
+    '<section class="book-exercises"><h3>Tự luyện theo giáo trình</h3><ol>' + lesson.exercises.map(([question, answer], i) =>
+      '<li><p><strong>' + (i + 1) + '.</strong> ' + inline(question) + '</p><details><summary>Xem đáp án</summary><p>' +
+      inline(answer) + '</p></details></li>').join('') + '</ol></section></section></div>' +
+    '<footer class="lesson-end"><button type="button" class="button ' + (done ? 'button-secondary' : 'button-primary') +
+    '" id="complete-lesson" aria-pressed="' + done + '">' + (done ? '✓ Đã hoàn thành' : 'Đánh dấu hoàn thành') +
+    '</button><nav aria-label="Chuyển bài">' + nav.filter(([item]) => item).map(([item, label]) =>
+      '<a class="button button-secondary" href="' + href(course, item) + '">' + label + '</a>').join('') +
+    '</nav></footer></article>';
+}
+
+function wireLesson(course, lesson, quiz, practice, signal) {
+  const form = main.querySelector('.quiz');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const selected = new FormData(form).get('choice');
+    if (selected === null) return;
+    const right = quiz.choices[Number(selected)] === quiz.solution;
+    const feedback = form.querySelector('.quiz-feedback');
+    feedback.textContent = right ? 'Đúng. ' + quiz.explanation : 'Chưa đúng. Hãy đối chiếu ví dụ trong bài và thử lại.';
+    feedback.className = 'quiz-feedback ' + (right ? 'correct' : 'try-again');
+  });
+  form.addEventListener('change', () => { form.querySelector('.quiz-feedback').textContent = ''; });
+
+  const key = lessonKey(course, lesson);
+  const button = document.querySelector('#complete-lesson');
+  button.addEventListener('click', () => {
+    const completed = !state.completed.has(key);
+    if (completed) state.completed.add(key);
+    else state.completed.delete(key);
+    persist();
+    button.setAttribute('aria-pressed', String(completed));
+    button.className = 'button ' + (completed ? 'button-secondary' : 'button-primary');
+    button.textContent = completed ? '✓ Đã hoàn thành' : 'Đánh dấu hoàn thành';
+    renderNavigation();
+    notify(completed ? 'Đã lưu tiến độ bài học.' : 'Đã bỏ đánh dấu hoàn thành.');
+  });
+
+  if (practice) mountPractice(document.querySelector('#practice'), practice, {
+    stored: state.labs.get(key),
+    save: value => {
+      state.labs.set(key, value);
+      persist();
+    },
+    signal,
+    notify,
+  });
+}
+
+function render(moveFocus = false) {
+  lessonController?.abort();
+  lessonController = new AbortController();
+  route = readRoute();
+  const { course, lesson } = route;
+  renderNavigation();
+  document.title = (lesson?.title ?? course.short) + ' · Web Foundations';
+  if (!lesson) main.innerHTML = coursePage(course);
+  else {
+    const quiz = quizFor(course.id, lesson.id);
+    const practice = practiceFor(course.id, lesson.id);
+    main.innerHTML = lessonPage(course, lesson, quiz, practice);
+    wireLesson(course, lesson, quiz, practice, lessonController.signal);
+  }
+  if (moveFocus) {
+    window.scrollTo(0, 0);
+    main.querySelector('h1').focus({ preventScroll: true });
+  }
+  requestAnimationFrame(() => {
+    const active = tabs.querySelector('[aria-current]');
+    if (active) {
+      const viewport = tabs.getBoundingClientRect();
+      const selected = active.getBoundingClientRect();
+      if (selected.left < viewport.left) tabs.scrollLeft += selected.left - viewport.left - 4;
+      if (selected.right > viewport.right) tabs.scrollLeft += selected.right - viewport.right + 4;
+    }
+    const activeLesson = desktopOutline.querySelector('[aria-current]');
+    if (activeLesson && activeLesson.offsetTop > desktopOutline.scrollTop + desktopOutline.clientHeight - 50) {
+      desktopOutline.scrollTop = activeLesson.offsetTop - 140;
+    }
+  });
+}
+
+function normalize(text) {
+  return text.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+}
+
+function refreshSearch() {
+  const words = normalize(searchQuery.value).trim().split(/\s+/).filter(Boolean);
+  const matches = lessonIndex.filter(({ course, lesson }) => {
+    const source = normalize(course.title + ' ' + lesson.title + ' ' + lesson.goal);
+    return words.every(word => source.includes(word));
+  }).slice(0, 12);
+  searchResults.innerHTML = matches.length ? matches.map(({ course, lesson }) =>
+    '<a href="' + href(course, lesson) + '">' + trackIcon(course) + '<span>' + esc(lesson.title) +
+    '<small>' + esc(course.short) + ' · Bài ' + lesson.id + '</small></span></a>').join('') :
+    '<p class="search-empty" role="status">Không tìm thấy bài học phù hợp.</p>';
+}
+
+function openSearch() {
+  if (searchDialog.open) return;
+  refreshSearch();
+  searchDialog.showModal();
+  searchQuery.focus();
+  searchQuery.select();
+}
+
+function notify(message) {
+  const toast = document.querySelector('#toast');
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+}
+
+async function copy(text) {
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      notify('Đã sao chép mã.');
+      return;
+    }
+  } catch {
+    // Allow an explicit fallback on browsers with clipboard restrictions.
+  }
+  const active = document.activeElement;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.className = 'visually-hidden';
+  document.body.append(field);
+  field.select();
+  const copied = document.execCommand('copy');
+  field.remove();
+  active?.focus();
+  notify(copied ? 'Đã sao chép mã.' : 'Hãy chọn đoạn mã rồi dùng Ctrl+C hoặc Cmd+C.');
+}
+
+document.querySelector('.skip-link').addEventListener('click', event => {
+  event.preventDefault();
+  main.focus();
+  main.scrollIntoView({ block: 'start' });
+});
+document.querySelector('#search-trigger').addEventListener('click', openSearch);
+document.querySelector('#outline-toggle').addEventListener('click', () => {
+  mobileOutline.innerHTML = outline(route.course, route.lesson, false);
+  outlineDialog.showModal();
+});
+searchQuery.addEventListener('input', refreshSearch);
+searchQuery.addEventListener('keydown', event => {
+  if (event.key === 'Enter') searchResults.querySelector('a')?.click();
+});
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    if (!outlineDialog.open && !imageDialog.open) openSearch();
+  }
+});
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+  if (dialog !== imageDialog) dialog.addEventListener('click', event => {
+    if (event.target.closest('a[href^="#/"]')) dialog.close();
+  });
+}
+main.addEventListener('click', event => {
+  const jump = event.target.closest('[data-jump]');
+  const copyButton = event.target.closest('[data-copy]');
+  const imageButton = event.target.closest('[data-expand]');
+  if (jump) {
+    const section = document.getElementById(jump.dataset.jump);
+    section.querySelector('h2').focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start' });
+  }
+  if (copyButton) copy(copyButton.closest('.lesson-code').querySelector('code').textContent);
+  if (imageButton) {
+    const source = imageButton.querySelector('img');
+    const zoom = source.cloneNode();
+    zoom.removeAttribute('loading');
+    zoom.removeAttribute('width');
+    zoom.removeAttribute('height');
+    const caption = document.createElement('figcaption');
+    caption.textContent = source.alt;
+    document.querySelector('#enlarged-image').replaceChildren(zoom, caption);
+    imageDialog.showModal();
+  }
+});
+window.addEventListener('hashchange', () => render(true));
+render();

@@ -1,0 +1,27 @@
+# fundamental-web-programming-knowledge
+
+Website học lập trình web bằng tiếng Việt. Nội dung bám theo năm giáo trình HTML/CSS, JavaScript, Next.js, Node.js và PostgreSQL, gồm 50 bài và 200 câu tự luyện gốc. Mỗi bài có thêm câu trắc nghiệm. Các bài phù hợp có thực hành tương tác với mã khởi đầu, mẫu kết quả và gợi ý.
+
+[Mở website trên GitHub Pages](https://thienha1510.github.io/fundamental-web-programming-knowledge/)
+
+## Chạy cục bộ
+
+Dùng Node.js 22 trở lên. Trên Windows, chạy bằng PowerShell trong thư mục repo.
+
+```powershell
+npm.cmd ci
+npm.cmd start
+```
+
+Mở địa chỉ terminal in ra. Khi cổng mặc định 4173 đã được dùng, đặt biến PORT trước khi chạy. Đường dẫn thử có cùng tiền tố với GitHub Pages. Site sử dụng HTML, CSS và JavaScript trên trình duyệt. Bước build chỉ chuẩn bị phông chữ và PostgreSQL WebAssembly trong `site/vendor/`.
+
+## Thực hành
+
+- HTML/CSS so hình theo pixel giữa bài làm và mẫu. Phần nền chung có trọng số bằng không. Có thể kéo thanh so sánh bằng chuột, cảm ứng hoặc phím mũi tên.
+- JavaScript chạy trong môi trường cách ly và đối chiếu giá trị trả về với từng ca. Các bài Next.js và Node.js tương tác kiểm tra logic có thể tách khỏi máy chủ. Ví dụ cần runtime Node.js hoặc Next.js dùng hướng dẫn trong bài để chạy cục bộ.
+- PostgreSQL dùng PGlite và chạy trên dữ liệu mẫu mới ở mỗi lượt. Kết quả được so theo tên cột, giá trị và thứ tự hàng.
+- Điểm từ 90% mở nút xem mã lời giải của bài tương tác. Bản nháp, điểm tốt nhất và tiến độ lưu trên trình duyệt hiện tại.
+
+## Xuất bản
+
+Workflow trong `.github/workflows/static.yml` chạy khi đẩy lên `main`. GitHub Pages dùng nguồn GitHub Actions. Workflow chuẩn bị tài nguyên và chỉ xuất bản thư mục `site/`. Liên kết bài dùng hash và tài nguyên dùng đường dẫn tương đối để chạy dưới tên repo.
