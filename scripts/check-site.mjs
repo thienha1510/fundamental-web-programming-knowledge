@@ -28,11 +28,12 @@ try {
   const page=await context.newPage();
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base);
-  await page.locator('#project-kit-title').waitFor();
+  await page.locator('#course-lessons').waitFor();
   for(const course of courses)for(const lesson of course.lessons){
     await page.goto(base+'#/'+course.id+'/'+lesson.id);
     await page.locator('#guided-lab').waitFor();
     assert.equal(await page.locator('.book-exercises li').count(),5);
+    assert.equal(await page.locator('a[download], a[href*="downloads/"]').count(),0);
     assert.equal(await page.locator('.project-source').count(),lesson.sections.flatMap(s=>s.blocks).filter(b=>b.type==='project-code').length);
   }
   console.log('50 bài: phần tự học, năm câu tự luyện và tệp nguồn hiển thị đúng.');
@@ -69,8 +70,8 @@ try {
     await page.setViewportSize({width,height:900});
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
-      await page.goto(base+'#/nextjs'); await page.locator('#project-kit-title').waitFor();
-      await page.locator('.project-kit > details').first().locator('summary').click();
+      await page.goto(base+'#/nextjs'); await page.locator('#course-lessons').waitFor();
+      assert.equal(await page.locator('.project-kit, a[download]').count(), 0);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tràn trang dự án '+width);
       await page.screenshot({path:new URL(`../test-results/screenshots/course-${width}-${theme}.png`,import.meta.url).pathname.slice(process.platform==='win32'?1:0)});
       await page.goto(base+'#/nextjs/07');await page.locator('#guided-lab').waitFor();

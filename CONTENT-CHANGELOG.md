@@ -1,5 +1,9 @@
 # Cập nhật giáo trình — 16/12/2026
 
+## Điều chỉnh giao diện học trực tiếp trên web
+
+Theo yêu cầu mới, đã bỏ khối Tự học trên máy khỏi cả năm trang giáo trình và các nút tải ZIP trong bài học. Giữ phần thực hành, mã mẫu đọc trực tiếp và lộ trình trong bài; bỏ hướng dẫn yêu cầu giải nén để bắt đầu học. Những mục dưới ghi lại đợt bổ sung trước đó.
+
 ## Sửa lỗi ảnh hưởng việc học
 
 - Lệnh npm.cmd/npx.cmd, CRLF và cờ --version hợp lệ được chấp nhận. Bài psql nhận đường dẫn psql.exe và các cặp cờ theo thứ tự khác nhau.

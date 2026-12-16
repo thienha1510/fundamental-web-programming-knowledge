@@ -23,7 +23,7 @@ export function examMarkup({ title, track, courseHref, previousHref, nextHref, n
     '<div class="practice-picker exam-task-picker" role="group" aria-label="Chọn bài thực hành kiểm tra"></div><div class="practice-stage"></div></section>' +
     '<details class="project-source"><summary>Nghiệm thu thêm bằng dự án chạy thật</summary><p>' +
     'Điểm này đánh giá các bài trong giáo trình. Phần chấm browser không khởi động đầy đủ Next.js/Express hay PostgreSQL server. ' +
-    'Dùng dự án và README trong mục Tự học trên máy để kiểm chứng các năng lực dưới đây; lưu bằng chứng trong báo cáo của bạn.</p><ul>' +
+    'Đối chiếu mã mẫu và tiêu chí ở bài 10 để ôn các năng lực dưới đây.</p><ul>' +
     rubric.map(([name, criterion]) => '<li><strong>' + esc(name) + '</strong>: ' + esc(criterion) + '</li>').join('') + '</ul></details>' +
     '<footer class="exam-footer"><p class="exam-outcome" role="status"></p><nav aria-label="Chuyển bài">' +
     '<a class="button button-secondary" href="' + previousHref + '">' + icon('prev') + 'Bài vừa học</a>' +

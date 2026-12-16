@@ -2,7 +2,7 @@
 
 Website học lập trình web bằng tiếng Việt: năm giáo trình HTML/CSS, JavaScript, Next.js, Node.js và PostgreSQL, gồm 50 bài và 250 câu tự luyện có đáp án. Mỗi bài có trắc nghiệm, ba bài thực hành tương tác từ dễ đến khó và phần tự làm trên máy với kết quả mong đợi.
 
-Mục **Tự học trên máy** ở trang đầu mỗi giáo trình cho tải dự án ZIP và đọc README ngay trên website. Các dự án trong `examples/` có mã đầy đủ; Next.js và Express có lockfile, PostgreSQL, Better Auth, session, quyền sở hữu và kiểm thử. PostgreSQL có dataset 100.000 hàng và bài hai kết nối. Git và TypeScript chuyển tiếp nằm trong bài dự án tương ứng.
+Học và làm bài thực hành trực tiếp trên website. Mã mẫu mở rộng nằm trong từng bài để đọc và đối chiếu; giao diện không yêu cầu tải dự án về máy. Các tệp trong `examples/` được giữ làm nguồn biên soạn và kiểm thử.
 
 [Mở website trên GitHub Pages](https://thienha1510.github.io/fundamental-web-programming-knowledge/)
 
