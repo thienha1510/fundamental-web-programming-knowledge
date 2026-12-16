@@ -1,14 +1,18 @@
 const enabled = document.querySelector('meta[name="web-foundations-managed"]') !== null;
+const pages = document.querySelector('meta[name="wf-pages-api"]') !== null;
+const transport = pages ? () => import('./admin/assets/pages-session.js') : null;
 
 function accessUrl() {
   return '/learn/access?return=' + encodeURIComponent('/learn/' + location.hash);
 }
 
 async function request(url, options) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(8000), ...options });
+  const client = transport ? await transport() : null;
+  const response = await (client?.pagesFetch ?? fetch)(url, { signal: AbortSignal.timeout(8000), ...options });
   if (response.status === 401 || response.status === 409) {
-    location.replace(accessUrl());
-    throw new Error('Phiên học đã thay đổi.');
+    if (client) await client.pagesAccess();
+    else location.replace(accessUrl());
+    throw new DOMException('Phiên học đã thay đổi.', 'AbortError');
   }
   if (!response.ok) throw new Error('Không kết nối được hệ thống học tập.');
   return response.json();
@@ -19,7 +23,8 @@ export async function managedAccount() {
   let data;
   try {
     data = await request('/api/learner/progress');
-  } catch {
+  } catch (error) {
+    if (error.name === 'AbortError') return new Promise(() => {});
     const main = document.querySelector('#main');
     const message = document.createElement('p');
     message.textContent = 'Không tải được tài khoản học viên. ';
@@ -106,7 +111,8 @@ export async function managedAccount() {
       try {
         await flush();
         await post('/api/auth/learner/logout', {});
-        location.replace('/learn/access');
+        if (transport) await (await transport()).pagesAccess();
+        else location.replace('/learn/access');
       } finally {
         logoutPending = false;
       }

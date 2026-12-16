@@ -20,6 +20,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      PAGES_API_ORIGIN: ${{ vars.FOUNDATIONS_API_ORIGIN }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
@@ -31,9 +33,24 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:site
       - run: npm run test:interactions
+      - uses: actions/checkout@v6
+        if: env.PAGES_API_ORIGIN != ''
+        with:
+          repository: thienha1510/web-programming-knowledge-admin
+          path: admin-source
+          persist-credentials: false
+      - name: Build the integrated Web Foundations site
+        if: env.PAGES_API_ORIGIN != ''
+        working-directory: admin-source
+        env:
+          LEARNING_SITE: ../site
+        run: |
+          curl --fail --silent --show-error --max-time 15 --retry 2 "$PAGES_API_ORIGIN/api/health"
+          npm ci --omit=dev
+          npm run build:pages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: ${{ env.PAGES_API_ORIGIN && 'admin-source/.generated/pages' || 'site' }}
       - uses: actions/deploy-pages@v4
         id: deployment
