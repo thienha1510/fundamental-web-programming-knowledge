@@ -1,16 +1,16 @@
-import { drawArt, visualMatch, runJavaScript, runPostgres, sqlMatch } from './engines.js';
+import { drawArt, visualReport, runJavaScript, runPostgres, sqlMatch, sqlDifferences, inspectStructure } from './engines.js';
+import { passingScore as minimum } from './practices.js';
 import { codeBlock, escapeHTML, highlight, inline } from './present.js';
 import { icon } from './icons.js';
 
-const minimum = 90;
 const limit = 24000;
 const languageName = { html: 'index.html', css: 'styles.css', js: 'main.js', sql: 'query.sql' };
-const labels = { visual: 'Độ giống hình ảnh', js: 'Ca kiểm tra đúng', sql: 'Độ khớp kết quả SQL' };
+const labels = { visual: 'Độ giống hình ảnh', js: 'Ca kiểm tra đúng', sql: 'Độ khớp kết quả SQL', structure: 'Tiêu chí đạt' };
 
-function tabs(languages) {
+function tabs(languages, filename) {
   return languages.map((name, index) =>
     '<button type="button" class="file-tab" data-file="' + name + '" aria-pressed="' +
-    (index === 0) + '">' + languageName[name] + '</button>').join('');
+    (index === 0) + '">' + escapeHTML(filename ?? languageName[name]) + '</button>').join('');
 }
 
 function outputLayer(visual, name, label) {
@@ -23,13 +23,15 @@ function shell(exercise, languages) {
   const visual = exercise.kind === 'visual';
   const note = visual ? 'Khung có kích thước cố định và chấm các vùng có nội dung. Hãy thử thay đổi rồi kéo để so hình.'
     : exercise.kind === 'sql' ? 'PostgreSQL chạy trong trình duyệt. Mỗi lượt dùng lại dữ liệu mẫu từ đầu và so tên cột, thứ tự, giá trị các hàng.'
-    : 'Các ca chạy với dữ liệu mẫu trong trình duyệt. Dùng return để đưa giá trị về cho bộ kiểm tra.';
-  return '<div class="practice-heading"><div><span class="practice-label">Thực hành tương tác</span><h3>' +
-    escapeHTML(exercise.title) + '</h3><p>' + inline(exercise.instruction) + '</p></div>' +
+    : exercise.kind === 'structure'
+      ? 'Bài này kiểm tra cấu trúc tệp theo các tiêu chí của đề. Bạn có thể chạy dự án hoặc lệnh thật trong môi trường cục bộ.'
+      : 'Các ca chạy với dữ liệu mẫu trong trình duyệt. Dùng return để đưa giá trị về cho bộ kiểm tra.';
+  return '<div class="practice-heading"><div><span class="practice-label">' + escapeHTML(exercise.difficulty) + '</span><h4>' +
+    escapeHTML(exercise.title) + '</h4><p>' + inline(exercise.instruction) + '</p></div>' +
     '<button type="button" class="button button-secondary lab-expand" aria-haspopup="dialog">' +
     icon('expand') + 'Mở rộng</button></div><div class="lab-dock"><div class="lab-workspace">' +
     '<div class="lab"><section class="lab-editor" aria-label="Trình soạn thảo">' +
-      '<header><div class="file-tabs" role="group" aria-label="Tệp bài tập">' + tabs(languages) +
+      '<header><div class="file-tabs" role="group" aria-label="Tệp bài tập">' + tabs(languages, exercise.filename) +
       '</div><span class="editor-label">' + icon('code') + 'Mã bài làm</span></header>' +
       '<div class="lab-editor-body"><pre aria-hidden="true" class="line-numbers">1</pre>' +
       '<div class="lab-text"><pre class="editor-highlight" aria-hidden="true"></pre>' +
@@ -45,6 +47,7 @@ function shell(exercise, languages) {
       '<button type="button" class="view-button" data-view="compare" aria-pressed="false">So sánh</button></div></header>' +
       '<div class="preview-wrap"><div class="comparison" data-mode="' + (visual ? 'target' : 'actual') + '">' +
         outputLayer(visual, 'target', 'Kết quả mẫu') + outputLayer(visual, 'actual', 'Kết quả của bạn') +
+        (visual ? '<canvas class="comparison-diff" aria-hidden="true" hidden></canvas>' : '') +
         '<div class="comparison-line" aria-hidden="true"></div>' +
         (visual ? '<div class="comparison-tags" aria-hidden="true"><span>Bài làm</span><span>Mẫu</span></div>' : '') + '</div>' +
       '<label class="compare-control" ' + (visual ? '' : 'hidden') + '><span aria-hidden="true">Mẫu</span>' +
@@ -53,10 +56,15 @@ function shell(exercise, languages) {
       '<div class="lab-summary"><div class="lab-score"><span>' + labels[exercise.kind] + '</span><strong>–</strong></div>' +
       '<div class="lab-meter"><progress aria-label="' + labels[exercise.kind] + '" max="100" value="0"></progress><span aria-hidden="true"></span></div>' +
       '<p class="lab-status" role="status"></p><p class="solution-criteria">Đạt 90% để mở mã lời giải.</p>' +
+      '<div class="lab-feedback" hidden><h5>Phần cần chỉnh</h5>' +
+      (visual ? '<button type="button" class="button button-secondary diff-button" aria-pressed="false">Tô vùng khác mẫu</button>' : '') +
+      '<div class="lab-findings"></div></div>' +
       '<button type="button" class="button button-secondary solution-button" hidden aria-expanded="false">Xem mã lời giải</button></div>' +
     '</div></section></div>' +
     '<p class="practice-note">' + note + '</p>' +
-    '<details class="practice-hint"><summary>Gợi ý</summary><p>' + inline(exercise.hint) + '</p></details>' +
+    '<section class="hint-steps" aria-label="Gợi ý từng bước">' +
+    '<div class="hint-head"><h5>' + icon('spark') + 'Gợi ý từng bước</h5><button type="button" class="button button-secondary next-hint"></button></div>' +
+    '<ol class="hint-list" aria-live="polite" aria-relevant="additions"></ol></section>' +
     (exercise.kind === 'js'
       ? '<details class="practice-hint"><summary>Ca kiểm tra</summary><ul>' +
         exercise.tests.map(test => '<li><code>' + escapeHTML(test.expression) + '</code></li>').join('') + '</ul></details>' : '') +
@@ -69,6 +77,24 @@ function shell(exercise, languages) {
 function resultList(values) {
   return '<ol class="result-lines">' + values.map((value, index) =>
     '<li><b>' + (index + 1) + '</b>' + escapeHTML(value) + '</li>').join('') + '</ol>';
+}
+
+function showValue(value) {
+  if (value === undefined) return 'Không có';
+  if (value === null) return 'NULL';
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+function differenceList(items) {
+  return '<ol class="finding-list">' + items.slice(0, 8).map(item => '<li><strong>' + escapeHTML(item.label) +
+    '</strong><dl><div><dt>Bài làm</dt><dd>' + escapeHTML(showValue(item.actual)) +
+    '</dd></div><div><dt>Mẫu</dt><dd>' + escapeHTML(showValue(item.expected)) + '</dd></div></dl></li>').join('') +
+    '</ol>' + (items.length > 8 ? '<p>Và ' + (items.length - 8) + ' khác biệt khác.</p>' : '');
+}
+
+function checklist(items) {
+  return '<ul class="result-lines structure-checks">' + items.map(({ label, passed }) =>
+    '<li><strong>' + (passed ? 'Đạt' : 'Cần sửa') + '</strong> ' + escapeHTML(label) + '</li>').join('') + '</ul>';
 }
 
 function sqlTable({ columns, rows }) {
@@ -117,7 +143,55 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   const dock = container.querySelector('.lab-dock');
   const dialog = container.querySelector('.lab-dialog');
   const expand = container.querySelector('.lab-expand');
-  const snapshot = () => ({ draft: { ...draft }, best });
+  const overlay = compare.querySelector('.comparison-diff');
+  const feedback = container.querySelector('.lab-feedback');
+  const findings = container.querySelector('.lab-findings');
+  const diffButton = container.querySelector('.diff-button');
+  const hintList = container.querySelector('.hint-list');
+  const hintButton = container.querySelector('.next-hint');
+  let revealed = Math.min(exercise.hints.length, Math.max(0, Math.floor(Number(stored?.revealed) || 0)));
+  let diffOn = false;
+  const snapshot = () => ({ draft: { ...draft }, best, revealed });
+  const filename = name => exercise.filename ?? languageName[name];
+
+  function addHint(index) {
+    const item = document.createElement('li');
+    item.innerHTML = '<strong>Bước ' + (index + 1) + ' · ' +
+      ['Nhận diện', 'Triển khai', 'Kiểm tra'][index] + '</strong><p>' + inline(exercise.hints[index]) + '</p>';
+    hintList.append(item);
+  }
+
+  function updateHintButton() {
+    hintButton.textContent = revealed === exercise.hints.length ? 'Đã mở hết gợi ý'
+      : 'Mở gợi ý ' + (revealed + 1) + '/' + exercise.hints.length;
+    hintButton.setAttribute('aria-disabled', String(revealed === exercise.hints.length));
+  }
+
+  for (let i = 0; i < revealed; i++) addHint(i);
+  updateHintButton();
+  hintButton.addEventListener('click', () => {
+    if (revealed >= exercise.hints.length) return;
+    addHint(revealed++);
+    updateHintButton();
+    save(snapshot());
+  });
+
+  function showFeedback(score, content) {
+    feedback.hidden = score >= minimum || !content;
+    findings.innerHTML = feedback.hidden ? '' : content;
+    if (overlay) {
+      overlay.hidden = feedback.hidden || !diffOn;
+      diffButton.setAttribute('aria-pressed', String(!overlay.hidden));
+      diffButton.textContent = overlay.hidden ? 'Tô vùng khác mẫu' : 'Ẩn vùng khác mẫu';
+    }
+  }
+
+  diffButton?.addEventListener('click', () => {
+    diffOn = !diffOn;
+    overlay.hidden = !diffOn;
+    diffButton.setAttribute('aria-pressed', String(diffOn));
+    diffButton.textContent = diffOn ? 'Ẩn vùng khác mẫu' : 'Tô vùng khác mẫu';
+  });
 
   function setMessage(message, problem = false) {
     if (status.textContent !== message) status.textContent = message;
@@ -130,11 +204,11 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     criteria.textContent = unlocked ? 'Mã lời giải đã mở. Kết quả tốt nhất ' + best + '%.' : 'Đạt 90% để mở mã lời giải.';
   }
 
-  function showScore(score, message) {
+  function showScore(score, message, countAttempt = true) {
     scoreNode.textContent = score + '%';
     meter.value = score;
     scoreFrame.classList.toggle('reached', score >= minimum);
-    if (score > best) {
+    if (countAttempt && score > best) {
       best = score;
       save(snapshot());
     }
@@ -146,6 +220,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     scoreNode.textContent = '–';
     scoreFrame.classList.remove('reached');
     meter.value = 0;
+    showFeedback(100, '');
   }
 
   function setView(mode) {
@@ -161,7 +236,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     editor.setSelectionRange(view?.start ?? 0, view?.end ?? 0);
     editor.scrollTop = view?.top ?? 0;
     editor.scrollLeft = view?.left ?? 0;
-    editor.setAttribute('aria-label', 'Mã ' + languageName[language]);
+    editor.setAttribute('aria-label', 'Mã ' + filename(language));
     container.querySelectorAll('[data-file]').forEach(button =>
       button.setAttribute('aria-pressed', String(button.dataset.file === language)));
     refreshEditor();
@@ -195,6 +270,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     : Promise.resolve(null);
   if (exercise.kind === 'js') target.innerHTML = resultList(exercise.tests.map(test => JSON.stringify(test.expected)));
   if (exercise.kind === 'sql') target.innerHTML = sqlTable(exercise.expected);
+  if (exercise.kind === 'structure') target.innerHTML = checklist(exercise.checks.map(([label]) => ({ label, passed: true })));
   if (!visual) actual.innerHTML = '<p class="result-empty">Chạy mã để xem kết quả của bạn.</p>';
 
   async function run(explicit) {
@@ -212,22 +288,51 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
         if (previewIssue) throw previewIssue;
         await drawArt(canvas, source.html, source.css, exercise.width);
         if (current !== generation || signal.aborted) return;
-        const score = visualMatch(canvas, target);
+        const report = visualReport(canvas, target, overlay);
         actual.width = canvas.width;
         actual.height = canvas.height;
         actual.getContext('2d').drawImage(canvas, 0, 0);
-        showScore(score, 'Kéo thanh so sánh để quan sát phần cần chỉnh.');
+        const areas = report.regions.slice(0, 4).map(region => '<li>' + region.name +
+          ' <span>· ' + region.pixels.toLocaleString('vi-VN') + ' điểm ảnh</span></li>').join('');
+        showFeedback(report.score, areas ? '<p>Vùng lệch nhiều nhất (đỏ khi bật lớp đánh dấu)</p><ol class="region-list">' + areas + '</ol>' : '');
+        const changed = languages.some(name => source[name] !== exercise.starter[name]);
+        showScore(report.score, report.score >= minimum ? 'Đã đạt ngưỡng bài tập.' :
+          'Xem vùng cần chỉnh và kéo thanh để đối chiếu.', explicit || changed);
+        if (explicit && report.score < minimum) setView('compare');
       } else if (exercise.kind === 'js') {
         const results = await runJavaScript(source.js, exercise.tests, activeSignal);
         if (current !== generation || signal.aborted) return;
         const passed = results.filter(result => result.passed).length;
         actual.innerHTML = resultList(results.map(result => result.actual));
-        showScore(Math.floor(100 * passed / results.length), 'Đúng ' + passed + '/' + results.length + ' ca kiểm tra.');
+        const score = Math.floor(100 * passed / results.length);
+        const incorrect = results.flatMap((result, index) => result.passed ? [] : [{
+          label: 'Ca ' + (index + 1) + ' · ' + exercise.tests[index].expression,
+          actual: result.actual, expected: JSON.stringify(exercise.tests[index].expected),
+        }]);
+        showFeedback(score, differenceList(incorrect));
+        showScore(score, 'Đúng ' + passed + '/' + results.length + ' ca kiểm tra.');
+      } else if (exercise.kind === 'structure') {
+        const checks = inspectStructure(Object.values(source)[0], exercise);
+        const passed = checks.filter(check => check.passed).length;
+        const score = Math.floor(100 * passed / checks.length);
+        actual.innerHTML = checklist(checks);
+        showFeedback(score, '<ul class="region-list">' + checks.filter(check => !check.passed).map(check =>
+          '<li>' + escapeHTML(check.label) + '</li>').join('') + '</ul>');
+        showScore(score, 'Đạt ' + passed + '/' + checks.length + ' tiêu chí.');
       } else {
         const output = await runPostgres(source.sql, activeSignal);
         if (current !== generation || signal.aborted) return;
         actual.innerHTML = sqlTable(output);
-        showScore(sqlMatch(output, exercise.expected), output.truncated ? 'Hiện 60 hàng đầu.' : 'Kết quả có ' + output.rows.length + ' hàng.');
+        const differences = sqlDifferences(output, exercise.expected);
+        const checks = exercise.checks ? inspectStructure(source.sql, exercise) : [];
+        const missing = checks.filter(check => !check.passed);
+        const syntaxScore = checks.length ? Math.floor(100 * (checks.length - missing.length) / checks.length) : 100;
+        const score = Math.min(sqlMatch(output, exercise.expected), syntaxScore);
+        showFeedback(score, differenceList([
+          ...missing.map(check => ({ label: check.label, actual: 'Chưa đạt', expected: 'Đạt tiêu chí SQL trong đề' })),
+          ...differences,
+        ]));
+        showScore(score, output.truncated ? 'Hiện 60 hàng đầu.' : 'Kết quả có ' + output.rows.length + ' hàng.');
       }
       if (explicit && compare.dataset.mode === 'target') setView('actual');
     } catch (error) {
@@ -307,7 +412,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
       showDraft();
     }
     if (view) setView(view.dataset.view);
-  });
+  }, { signal });
   runButton.addEventListener('click', () => {
     clearTimeout(previewTimer);
     run(true);
@@ -333,7 +438,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     solutionButton.setAttribute('aria-expanded', String(solutionVisible));
     solutionButton.textContent = solutionVisible ? 'Ẩn mã lời giải' : 'Xem mã lời giải';
     if (solutionVisible && !solution.childElementCount) {
-      solution.innerHTML = languages.map(name => codeBlock(languageName[name] + ' · Lời giải', exercise.solution[name])).join('');
+      solution.innerHTML = languages.map(name => codeBlock(filename(name) + ' · Lời giải', exercise.solution[name])).join('');
     }
   });
   expand.addEventListener('click', () => {

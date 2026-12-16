@@ -16,6 +16,7 @@ const paths = {
   chart: '<path d="M4 19h16M7 15v-4m5 4V5m5 10V8"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
   link: '<path d="M10 13.5 14 10m-6.5 6.5-1 1a3.5 3.5 0 0 1-5-5L6 8a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4.5-4.5a3.5 3.5 0 0 0-5-5l-1 1" transform="translate(1 0) scale(.92 1)"/>',
   play: '<path d="M8 5v14l11-7-11-7Z"/>',
   expand: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',

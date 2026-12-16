@@ -50,10 +50,22 @@ export async function drawArt(canvas, markup, css, width = 480) {
 }
 
 export function visualMatch(actual, expected) {
+  return visualReport(actual, expected).score;
+}
+
+export function visualReport(actual, expected, overlay) {
   const getPixels = canvas => canvas.getContext('2d', { willReadFrequently: true })
     .getImageData(0, 0, canvas.width, canvas.height).data;
   const learner = getPixels(actual);
   const target = getPixels(expected);
+  const { width, height } = expected;
+  const regions = new Uint32Array(9);
+  if (overlay) {
+    overlay.width = width;
+    overlay.height = height;
+  }
+  const context = overlay?.getContext('2d');
+  const mask = context?.createImageData(width, height);
   let compared = 0;
   let matches = 0;
   for (let offset = 0; offset < target.length; offset += 4) {
@@ -67,10 +79,27 @@ export function visualMatch(actual, expected) {
     }
     if (relevant) {
       compared++;
-      if (difference <= 22) matches++;
+      if (difference <= 22) {
+        matches++;
+      } else if (mask) {
+        const pixel = offset / 4;
+        const column = Math.floor(3 * (pixel % width) / width);
+        const row = Math.floor(3 * Math.floor(pixel / width) / height);
+        regions[row * 3 + column]++;
+        mask.data.set([211, 54, 37, 190], offset);
+      }
     }
   }
-  return compared ? Math.floor(100 * matches / compared) : 100;
+  if (mask) context.putImageData(mask, 0, 0);
+  const locations = [
+    'Trên bên trái', 'Trên ở giữa', 'Trên bên phải', 'Giữa bên trái', 'Chính giữa',
+    'Giữa bên phải', 'Dưới bên trái', 'Dưới ở giữa', 'Dưới bên phải',
+  ];
+  return {
+    score: compared ? Math.floor(100 * matches / compared) : 100,
+    regions: Array.from(regions, (pixels, index) => ({ name: locations[index], pixels }))
+      .filter(region => region.pixels > 0).sort((a, b) => b.pixels - a.pixels),
+  };
 }
 
 export function runJavaScript(code, tests, signal) {
@@ -133,4 +162,67 @@ export function sqlMatch(actual, expected) {
   const matched = expected.rows.filter((row, i) => same(actual.rows[i], row)).length;
   const total = 1 + Math.max(actual.rows.length, expected.rows.length) + Number(actual.truncated);
   return Math.floor(100 * (Number(header) + matched) / total);
+}
+
+
+const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+
+export function inspectStructure(source, exercise) {
+  let markup;
+  let json;
+  if (exercise.format === 'html') {
+    // No parsed markup is attached to the active page.
+    markup = new DOMParser().parseFromString(source, 'text/html');
+  } else if (exercise.filename === 'package.json') {
+    try {
+      json = JSON.parse(source);
+    } catch {
+      return exercise.checks.map(([label]) => ({ label, passed: false }));
+    }
+  }
+  const code = markup ? source.replace(/<!--[\s\S]*?-->/g, '') : json ? source
+    : source.split('\n').filter(line => !/^\s*(?:\/\/|--|\/\*|\*)/.test(line)).join('\n');
+
+  return exercise.checks.map(([label, condition, expected]) => {
+    let passed;
+    if (condition instanceof RegExp) {
+      passed = condition.test(code);
+    } else if (exercise.filename === 'package.json') {
+      const path = JSON.parse(condition).split('.');
+      const value = path.reduce((parent, key) => parent?.[key], json);
+      passed = same(value, expected);
+    } else {
+      const nodes = [...markup.querySelectorAll(condition)];
+      const values = nodes.map(node => node.textContent.trim().replace(/\s+/g, ' '));
+      passed = expected === undefined ? nodes.length > 0
+        : typeof expected === 'number' ? nodes.length === expected
+        : same(values, Array.isArray(expected) ? expected : [expected]);
+    }
+    return { label, passed };
+  });
+}
+
+export function sqlDifferences(actual, expected) {
+  const compared = [];
+  for (let i = 0; i < Math.max(actual.columns.length, expected.columns.length); i++) {
+    if (actual.columns[i] !== expected.columns[i]) {
+      compared.push({ label: 'Cột ' + (i + 1), actual: actual.columns[i], expected: expected.columns[i] });
+    }
+  }
+  for (let i = 0; i < Math.max(actual.rows.length, expected.rows.length); i++) {
+    const got = actual.rows[i];
+    const wanted = expected.rows[i];
+    if (same(got, wanted)) continue;
+    if (!got || !wanted) {
+      compared.push({ label: 'Hàng ' + (i + 1), actual: got, expected: wanted });
+      continue;
+    }
+    for (let j = 0; j < Math.max(got.length, wanted.length); j++) {
+      if (!same(got[j], wanted[j])) compared.push({
+        label: 'Hàng ' + (i + 1) + ' · ' + (expected.columns[j] ?? actual.columns[j] ?? 'cột ' + (j + 1)),
+        actual: got[j], expected: wanted[j],
+      });
+    }
+  }
+  return compared;
 }

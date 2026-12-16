@@ -17,7 +17,10 @@
 .reading-navigation { z-index: 5; position: sticky; top: var(--header-height); margin-top: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; }
 .jump-links { display: flex; align-items: center; gap: 3px; padding: 5px; overflow-x: auto; scrollbar-width: thin; }
 .jump-links button { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; border: 1px solid transparent; background: transparent; border-radius: 7px; color: var(--muted); font-weight: 750; font-size: 11.5px; padding: 6px 9px; white-space: nowrap; }
-.jump-links button:last-child { margin-left: auto; color: var(--accent-ink); }
+.reading-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.practice-jump { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; margin-inline: 3px 5px; padding: 5px 9px; border: 1px solid var(--strong-line); border-radius: 7px; background: var(--soft); color: var(--accent-ink); font-size: 11px; font-weight: 800; }
+.practice-jump:hover, .practice-jump[aria-current] { background: var(--accent); }
+.practice-jump .ui-icon { width: 13px; height: 13px; }
 .jump-links button:hover, .jump-links button[aria-current] { color: var(--accent-ink); background: var(--accent); border-color: var(--line); }
 .jump-links button > .ui-icon { width: 13px; height: 13px; }
 .reading-meter { height: 3px; border-radius: 0 0 10px 10px; }
@@ -80,7 +83,6 @@
 .practice { margin-top: 29px; min-width: 0; }
 .practice-heading { display: flex; align-items: start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .practice-heading > div { flex: 1 1 350px; }
-.practice-heading h3 { margin-top: 4px; font-size: 22px; letter-spacing: -.05em; }
 .practice-heading p { font-size: 13px; color: var(--muted); margin-top: 5px; }
 .practice-label { color: var(--primary); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; }
 .lab { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
@@ -184,4 +186,71 @@
   .lab-output header { flex-wrap: wrap; }
   .editor-shortcut { display: none; }
   .lesson-end .button { font-size: 11px; }
+}
+
+.practice-overview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.practice-overview h3 { font-size: clamp(23px, 3vw, 29px); letter-spacing: -.05em; }
+.practice-overview p { font-size: 13px; color: var(--muted); }
+.practice-count { flex: none; border: 1px solid var(--strong-line); background: var(--accent); color: var(--accent-ink); border-radius: 100px; padding: 5px 10px; font-size: 12px; font-weight: 800; }
+.practice-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 13px 0 16px; }
+.practice-choice { display: grid; gap: 3px; align-content: start; text-align: left; min-width: 0; background: var(--base); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; overflow-wrap: anywhere; }
+.practice-choice:hover { border-color: var(--primary); }
+.practice-choice[aria-pressed=true] { background: var(--soft); border-color: var(--primary); box-shadow: inset 0 3px var(--primary); }
+.practice-level, .practice-best { color: var(--muted); font-size: 11px; font-weight: 750; }
+.practice-choice strong { font-size: 13px; line-height: 1.45; }
+.practice-choice.practice-passed .practice-best { color: var(--accent-ink); }
+.practice-stage { border: 1px solid var(--line); border-radius: 15px; padding: clamp(9px, 2vw, 16px); background: var(--surface); min-width: 0; }
+.practice-heading h4 { margin: 4px 0 0; font-size: 22px; letter-spacing: -.05em; }
+.practice-heading p { overflow-wrap: anywhere; }
+.practice-heading .button { min-height: 38px; }
+.hint-steps { margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.hint-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; }
+.hint-head h5 { margin: 0; display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.hint-head h5 .ui-icon { color: var(--primary); }
+.hint-head .button, .diff-button { min-height: 34px; font-size: 11px; }
+.hint-head [aria-disabled=true] { color: var(--muted); cursor: default; }
+.hint-list { display: grid; gap: 5px; padding: 0; list-style: none; }
+.hint-list:not(:empty) { margin-top: 8px; }
+.hint-list li { background: var(--soft); border-radius: 7px; padding: 8px 10px; font-size: 12px; overflow-wrap: anywhere; }
+.hint-list p { margin-top: 3px; color: var(--muted); }
+.comparison .comparison-diff { grid-area: 1 / 1; position: relative; z-index: 3; pointer-events: none; }
+.comparison .comparison-diff[hidden] { display: none; }
+.lab-feedback { border: 1px solid var(--line); border-inline-start: 3px solid var(--error); background: var(--base); border-radius: 8px; padding: 8px; font-size: 11px; }
+.lab-feedback h5 { color: var(--ink); font-size: 12px; margin: 0 0 3px; }
+.lab-findings { margin-top: 4px; }
+.region-list, .finding-list { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.region-list li, .finding-list li { background: var(--soft); color: var(--ink); border-radius: 5px; padding: 4px 6px; }
+.region-list li span { color: var(--muted); }
+.finding-list dl { margin: 3px 0 0; display: grid; gap: 2px; }
+.finding-list dl div { display: grid; grid-template-columns: 55px minmax(0, 1fr); gap: 3px; }
+.finding-list dt { font-weight: 750; }
+.finding-list dd { margin: 0; font-family: var(--mono); }
+.structure-checks strong { display: inline-block; margin-right: 4px; color: var(--primary); }
+.lesson-completion { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: var(--muted); }
+.lesson-completion .ui-icon { flex: none; }
+.lesson-end button[disabled] { cursor: default; color: var(--muted); }
+.outline-link.outline-locked .outline-number .ui-icon { width: 14px; height: 14px; }
+.outline-link.outline-locked .outline-number > span[aria-hidden] { display: grid; place-items: center; }
+.card-locked .card-kind { color: var(--muted); }
+.locked-page { padding: clamp(16px, 5vw, 42px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); display: grid; gap: 12px; justify-items: start; }
+.locked-mark { background: var(--soft); border: 1px solid var(--line); color: var(--primary); border-radius: 12px; padding: 10px; margin-top: 10px; }
+.locked-page h1 { font-size: clamp(24px, 4vw, 42px); letter-spacing: -.055em; }
+.locked-page > p { color: var(--muted); font-size: 14px; }
+.locked-page > a { white-space: normal; }
+.book-exercises + .practice { margin-top: 22px; }
+.practice-actions:has(button:not([hidden])) { display: flex; justify-content: end; padding-top: 9px; }
+
+@media (max-width: 530px) {
+  .practice-picker { grid-template-columns: 1fr; gap: 5px; }
+  .practice-choice { grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; padding: 7px 9px; }
+  .practice-choice strong { grid-row: 2; }
+  .practice-best { grid-column: 2; grid-row: 1 / 3; }
+  .practice-choice[aria-pressed=true] { box-shadow: inset 3px 0 var(--primary); }
+  .practice-stage { padding: 7px; }
+  .lab-editor footer .button, .view-button, .hint-head .button, .diff-button { min-height: 44px; }
+  .lab textarea { font-size: 16px; }
+  .line-numbers, .editor-highlight { font-size: 16px; }
+  .file-tab { min-height: 40px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+  .lab-editor header { flex-wrap: wrap; }
+  .compare-control input { min-height: 44px; }
 }
