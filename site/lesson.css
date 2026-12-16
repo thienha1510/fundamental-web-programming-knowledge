@@ -147,7 +147,7 @@
 .lab-score.reached strong { color: var(--accent-ink); }
 .lab-meter { position: relative; margin-block: 1px 3px; }
 .lab-meter progress { height: 6px; }
-.lab-meter span { position: absolute; width: 2px; top: -2px; bottom: -2px; left: 90%; background: var(--ink); border-radius: 3px; }
+.lab-meter span { position: absolute; width: 2px; top: -2px; bottom: -2px; left: var(--lab-minimum, 90%); background: var(--ink); border-radius: 3px; }
 .lab-status, .solution-criteria { color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .lab-status.error { color: var(--error); }
 .practice-hint { margin-top: 8px; color: var(--primary); font-size: 12px; }

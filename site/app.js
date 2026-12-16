@@ -1,5 +1,7 @@
 import { courses } from './curriculum.js';
 import { passingScore, practicesFor } from './practices.js';
+import { examFor, examPassed, readExamRecord } from './exams.js';
+import { examMarkup, wireExam } from './exam-page.js';
 import { quizFor } from './quizzes.js';
 import { mountPractice } from './lab.js';
 import { codeBlock, escapeHTML as esc, highlight, inline } from './present.js';
@@ -90,8 +92,15 @@ function loadState() {
     }
     if (practices.every(task => labs.get(key + '/' + task.id)?.best >= passingScore)) completed.add(key);
   }
+  const exams = new Map();
+  for (const course of courses) {
+    for (const level of groupsFor(course)) {
+      const key = examKey(course, level);
+      if (stored.exams?.[key]) exams.set(key, readExamRecord(stored.exams[key]));
+    }
+  }
   return {
-    completed,
+    completed, exams,
     saved: new Set(valid(stored.saved)),
     recent: valid(stored.recent),
     theme: ['light', 'dark'].includes(stored.theme) ? stored.theme : null,
@@ -106,14 +115,17 @@ function persist() {
       recent: state.recent,
       theme: state.theme,
       labs: Object.fromEntries(state.labs),
+      exams: Object.fromEntries(state.exams),
     }));
   } catch {
     // Learning remains available when local storage is restricted.
   }
 }
 
-function href(course, lesson) {
-  return '#/' + course.id + (lesson ? '/' + lesson.id : '');
+function href(course, step) {
+  const base = '#/' + course.id;
+  if (!step) return base;
+  return base + (step.kind === 'exam' ? '/test/' : '/') + step.id;
 }
 
 function lessonKey(course, lesson) {
@@ -121,11 +133,29 @@ function lessonKey(course, lesson) {
 }
 const isComplete = (course, lesson) => state.completed.has(lessonKey(course, lesson));
 
-function prerequisite(course, lesson) {
-  return course.lessons.slice(0, Number(lesson.id) - 1).find(item => !isComplete(course, item));
+function examKey(course, level) {
+  return course.id + '/' + level.id;
 }
 
-const isLocked = (course, lesson) => Boolean(prerequisite(course, lesson));
+function stepDone(course, step) {
+  return step.kind === 'exam' ? examPassed(state.exams.get(examKey(course, step))) : isComplete(course, step);
+}
+
+function stepsFor(course) {
+  return groupsFor(course).flatMap(group => [...group.lessons, group]);
+}
+
+function firstUnfinished(course) {
+  return stepsFor(course).find(step => !stepDone(course, step));
+}
+
+function prerequisite(course, step) {
+  const sequence = stepsFor(course);
+  const index = sequence.findIndex(item => item.id === step.id && item.kind === step.kind);
+  return sequence.slice(0, index).find(item => !stepDone(course, item));
+}
+
+const isLocked = (course, step) => Boolean(prerequisite(course, step));
 const countCourse = course => course.lessons.filter(lesson => isComplete(course, lesson)).length;
 const trackIcon = course => '<span class="track-icon" data-track="' + course.id + '" aria-hidden="true">' + esc(icons[course.id]) + '</span>';
 
@@ -145,17 +175,6 @@ function remember(course, lesson) {
   persist();
 }
 
-function resumeLesson(course) {
-  const lastKey = state.recent.find(key => key.startsWith(course.id + '/'));
-  const last = course.lessons.find(lesson => lessonKey(course, lesson) === lastKey);
-  if (last && !isLocked(course, last) && !isComplete(course, last)) return last;
-  if (last) {
-    const next = course.lessons.slice(Number(last.id)).find(lesson => !isLocked(course, lesson) && !isComplete(course, lesson));
-    if (next) return next;
-  }
-  return course.lessons.find(lesson => !isComplete(course, lesson)) ?? course.lessons[0];
-}
-
 function meter(course, count) {
   return '<progress max="' + course.lessons.length + '" value="' + count +
     '" aria-label="Tiến độ ' + esc(course.title) + '"></progress>';
@@ -164,7 +183,8 @@ function meter(course, count) {
 function readRoute() {
   const parts = location.hash.slice(1).split('/').filter(Boolean);
   const course = lookup.get(parts[0]) ?? courses[0];
-  return { course, lesson: course.lessons.find(lesson => lesson.id === parts[1]) ?? null };
+  const exam = parts[1] === 'test' ? groupsFor(course).find(level => level.id === parts[2]) : null;
+  return { course, exam, lesson: course.lessons.find(lesson => lesson.id === parts[1]) ?? null };
 }
 
 function groupsFor(course) {
@@ -172,8 +192,19 @@ function groupsFor(course) {
     const range = label.match(/(\d+)\D+(\d+)$/);
     const first = range ? Number(range[1]) - 1 : index * 3;
     const last = range ? Number(range[2]) : (index === 2 ? 10 : first + 3);
-    return { label: label.split('·')[0].trim(), lessons: course.lessons.slice(first, last) };
+    const level = label.split('·')[0].trim();
+    return { id: String(index + 1), label: level, kind: 'exam', title: 'Kiểm tra · ' + level, lessons: course.lessons.slice(first, last) };
   });
+}
+
+function outlineExam(course, exam, selected) {
+  const locked = isLocked(course, exam);
+  const done = stepDone(course, exam);
+  return '<li><a class="outline-link outline-exam' + (locked ? ' outline-locked' : '') +
+    '" href="' + href(course, exam) + '"' + (selected?.kind === 'exam' && selected.id === exam.id ? ' aria-current="page"' : '') +
+    '><span class="outline-number" aria-hidden="true">' + icon(locked ? 'lock' : done ? 'check' : 'clipboard') +
+    '</span><span>Kiểm tra cuối trình độ<span class="visually-hidden"> ' + esc(exam.label) +
+    (locked ? ', đang khóa' : done ? ', đã đạt' : '') + '</span></span></a></li>';
 }
 
 function outline(course, selected, isDesktop) {
@@ -182,23 +213,23 @@ function outline(course, selected, isDesktop) {
     '<div class="outline-course"><p class="outline-course-name">' + trackIcon(course) + esc(course.title) + '</p>' +
     '<div class="side-progress">' + meter(course, count) + '<span>' + count + '/' + course.lessons.length +
     ' bài hoàn thành</span></div></div>' +
-    '<nav aria-label="Các bài học">' + groupsFor(course).map(group =>
+    '<nav aria-label="Bài học và bài kiểm tra">' + groupsFor(course).map(group =>
       '<div class="outline-group"><h3>' + esc(group.label) + '</h3><ul class="outline-lessons">' + group.lessons.map(lesson => {
         const done = isComplete(course, lesson);
         const locked = isLocked(course, lesson);
         return '<li><a class="outline-link' + (locked ? ' outline-locked' : '') + '" href="' + href(course, lesson) + '"' +
-          (selected?.id === lesson.id ? ' aria-current="page"' : '') + '><span class="outline-number' + (done ? ' complete' : '') +
-          '"><span aria-hidden="true">' + (done ? '✓' : locked ? icon('lock') : lesson.id) + '</span>' +
-          (done ? '<span class="visually-hidden">Đã hoàn thành. </span>' : locked ? '<span class="visually-hidden">Đang khóa. </span>' : '') + '</span>' +
+          (selected?.id === lesson.id ? ' aria-current="page"' : '') + '><span class="outline-number' + (!locked && done ? ' complete' : '') +
+          '"><span aria-hidden="true">' + (locked ? icon('lock') : done ? '✓' : lesson.id) + '</span>' +
+          (locked ? '<span class="visually-hidden">Đang khóa. </span>' : done ? '<span class="visually-hidden">Đã hoàn thành. </span>' : '') + '</span>' +
           '<span>' + esc(lesson.title) + '</span>' +
           (state.saved.has(lessonKey(course, lesson)) ? icon('bookmark', 'outline-bookmark') : '') + '</a></li>';
-      }).join('') + '</ul></div>').join('') + '</nav>';
+      }).join('') + outlineExam(course, group, selected) + '</ul></div>').join('') + '</nav>';
 }
 
 function renderNavigation() {
-  const { course, lesson } = route;
-  desktopOutline.innerHTML = outline(course, lesson, true);
-  if (outlineDialog.open) mobileOutline.innerHTML = outline(course, lesson, false);
+  const { course, lesson, exam } = route;
+  desktopOutline.innerHTML = outline(course, lesson ?? exam, true);
+  if (outlineDialog.open) mobileOutline.innerHTML = outline(course, lesson ?? exam, false);
   tabs.innerHTML = courses.map(item => '<a class="track-tab" href="' + href(item) + '"' +
     (course.id === item.id ? ' aria-current="page"' : '') + '>' + trackIcon(item) + esc(item.short) + '</a>').join('');
   progress.innerHTML = icon('chart') + '<span>' + state.completed.size + '/' + lessonIndex.length + '</span>';
@@ -211,8 +242,10 @@ function renderProgress() {
     '<p class="progress-total"><strong>' + state.completed.size + '</strong> / ' + lessonIndex.length + ' bài hoàn thành</p>' +
     '<ul class="progress-list">' + courses.map(course => {
       const count = countCourse(course);
+      const exams = groupsFor(course).filter(level => stepDone(course, level)).length;
       return '<li><a href="' + href(course) + '">' + trackIcon(course) + '<span><strong>' + esc(course.short) +
-        '</strong>' + meter(course, count) + '</span><small>' + count + '/' + course.lessons.length + '</small>' +
+        '</strong>' + meter(course, count) + '</span><small>' + count + '/' + course.lessons.length +
+        ' bài · ' + exams + '/3 kiểm tra</small>' +
         icon('chevron') + '</a></li>';
     }).join('') + '</ul><p class="dialog-note">Dữ liệu học tập được lưu trên trình duyệt này.</p>';
 }
@@ -259,8 +292,22 @@ function courseCards(course, filter) {
   }).join('');
 }
 
+function courseExams(course) {
+  return '<section aria-labelledby="course-exams"><header class="section-head"><div><h2 id="course-exams">Kiểm tra theo trình độ</h2>' +
+    '<p>20 câu trắc nghiệm và 2 bài thực hành mỗi đề</p></div></header><div class="exam-grid">' +
+    groupsFor(course).map(level => {
+      const locked = isLocked(course, level);
+      const passed = stepDone(course, level);
+      return '<a class="exam-card" href="' + href(course, level) + '"><span class="exam-card-icon">' +
+        icon(locked ? 'lock' : passed ? 'check' : 'clipboard') + '</span><div><strong>' + esc(level.label) +
+        '</strong><span>' + (locked ? 'Đang khóa' : passed ? 'Đã vượt qua' : 'Có thể làm bài') + '</span></div>' +
+        icon('chevron') + '</a>';
+    }).join('') + '</div></section>';
+}
+
 function coursePage(course) {
-  const first = resumeLesson(course);
+  const next = firstUnfinished(course);
+  const first = next ?? course.lessons[0];
   const data = heroInfo[course.id];
   const count = countCourse(course);
   const started = state.recent.some(key => key.startsWith(course.id + '/'));
@@ -269,7 +316,7 @@ function coursePage(course) {
     '<div class="hero-copy"><div class="hero-kicker">' + trackIcon(course) + 'Giáo trình lập trình web</div>' +
     '<h1 id="course-title" tabindex="-1">' + esc(data.title) + '</h1><p>' + esc(data.summary) + '</p>' +
     '<div class="hero-actions"><a class="button button-bright" href="' + href(course, first) + '">' +
-    (count === course.lessons.length ? 'Ôn tập từ đầu' : started || count ? 'Tiếp tục học' : 'Bắt đầu học') +
+    (!next ? 'Ôn tập từ đầu' : next.kind === 'exam' ? 'Làm bài kiểm tra' : started || count ? 'Tiếp tục học' : 'Bắt đầu học') +
     icon('arrow') + '</a><span class="hero-count">' + icon('book') + course.lessons.length +
     ' bài · 1 dự án</span></div></div>' +
     '<div class="hero-visual" aria-hidden="true"><div class="hero-orbit"></div><div class="hero-code">' +
@@ -282,6 +329,7 @@ function coursePage(course) {
     Object.entries(filterNames).map(([key, label]) => '<button type="button" data-filter="' + key + '" aria-pressed="' +
       (key === filter) + '">' + label + '</button>').join('') + '</div></header>' +
     '<div class="lesson-grid" id="lesson-grid">' + courseCards(course, filter) + '</div></section>' +
+    courseExams(course) +
     '<details class="sources"><summary>Tài liệu tham khảo</summary><ul>' +
     course.sources.map(([name, url, description]) => '<li><a href="' + esc(url) + '" rel="noopener noreferrer" target="_blank">' +
       esc(name) + '</a>. ' + esc(description) + '</li>').join('') + '</ul></details>' +
@@ -326,28 +374,64 @@ function quizMarkup(quiz) {
     '</fieldset><button type="submit" class="button button-primary">Kiểm tra câu trả lời</button><p class="quiz-feedback" role="status"></p></form>';
 }
 
+function endingExam(course, lesson) {
+  return groupsFor(course).find(level => level.lessons.at(-1).id === lesson.id);
+}
+
 function lessonFooter(course, lesson) {
   const { id } = lesson;
   const previous = course.lessons[Number(id) - 2];
-  const next = course.lessons[Number(id)];
+  const exam = endingExam(course, lesson);
+  const next = exam ?? course.lessons[Number(id)];
+  const label = exam ? 'Kiểm tra cuối trình độ' : 'Bài tiếp';
   const complete = isComplete(course, lesson);
   return '<p class="lesson-completion">' + icon(complete ? 'check' : 'lock') +
     (complete ? 'Đã hoàn thành bài học' : 'Cần đạt từ 90% ở cả ba bài thực hành') +
     '</p><nav aria-label="Chuyển bài">' +
     (previous ? '<a class="button button-secondary" href="' + href(course, previous) + '">' + icon('prev') + 'Bài trước</a>' : '') +
-    (next ? complete
-      ? '<a class="button button-primary" href="' + href(course, next) + '" title="' + esc(next.title) + '">Bài tiếp ' + icon('arrow') + '</a>'
-      : '<button type="button" class="button button-secondary" disabled>' + icon('lock') + 'Bài tiếp đang khóa</button>' : '') +
+    (complete
+      ? '<a class="button button-primary" href="' + href(course, next) + '" title="' + esc(next.title) + '">' + label + ' ' + icon('arrow') + '</a>'
+      : '<button type="button" class="button button-secondary" disabled>' + icon('lock') + label + ' đang khóa</button>') +
     '</nav>';
 }
 
-function lockedPage(course, lesson, required) {
+function lockedPage(course, step, required) {
+  const test = required.kind === 'exam';
+  const context = step.kind === 'exam' ? 'Kiểm tra cuối trình độ' : 'Bài ' + step.id;
+  const reason = test ? 'Vượt qua bài kiểm tra trình độ ' + esc(required.label) + ' để tiếp tục.'
+    : 'Đạt từ 90% ở cả ba bài thực hành của bài ' + required.id + ' để tiến tiếp trong lộ trình.';
+  const action = test ? 'Làm bài kiểm tra · ' + esc(required.label) : 'Học bài ' + required.id + ' · ' + esc(required.title);
   return '<section class="locked-page" aria-labelledby="locked-title"><div class="breadcrumb"><a href="' +
-    href(course) + '">' + trackIcon(course) + esc(course.short) + '</a>' + icon('chevron') + '<span>Bài ' + lesson.id +
+    href(course) + '">' + trackIcon(course) + esc(course.short) + '</a>' + icon('chevron') + '<span>' + context +
     '</span></div><div class="locked-mark">' + icon('lock') + '</div><h1 id="locked-title" tabindex="-1">' +
-    esc(lesson.title) + '</h1><p>Đạt từ 90% ở cả ba bài thực hành của bài ' + required.id +
-    ' để tiến tiếp trong lộ trình.</p><a class="button button-primary" href="' + href(course, required) + '">' +
-    'Học bài ' + required.id + ' · ' + esc(required.title) + icon('arrow') + '</a></section>';
+    esc(step.title) + '</h1><p>' + reason + '</p><a class="button button-primary" href="' + href(course, required) + '">' +
+    action + icon('arrow') + '</a></section>';
+}
+
+function showExam(course, exam, signal) {
+  const key = examKey(course, exam);
+  const next = groupsFor(course)[Number(exam.id)];
+  const record = state.exams.get(key) ?? readExamRecord();
+  main.innerHTML = examMarkup({
+    title: exam.title,
+    track: course.short,
+    courseHref: href(course),
+    previousHref: href(course, exam.lessons.at(-1)),
+    nextHref: href(course, next?.lessons[0]),
+    nextTitle: next?.label,
+  });
+  wireExam(main, examFor(course.id, exam.id), record, {
+    save: () => {
+      state.exams.set(key, record);
+      persist();
+    },
+    signal,
+    notify,
+    onPass: () => {
+      renderNavigation();
+      notify(next ? 'Đã mở khóa trình độ ' + next.label + '.' : 'Đã vượt qua bài kiểm tra cuối giáo trình.');
+    },
+  });
 }
 
 function lessonPage(course, lesson, quiz) {
@@ -375,7 +459,8 @@ function lessonPage(course, lesson, quiz) {
       '<li><p><strong>' + (i + 1) + '.</strong> ' + inline(question) + '</p><details><summary>Xem đáp án</summary><p>' +
       inline(answer) + '</p></details></li>').join('') + '</ol></section>' +
     '<section class="practice" id="practice" aria-labelledby="practice-title"><header class="practice-overview"><div>' +
-    '<h3 id="practice-title" tabindex="-1">Thực hành</h3><p>Đạt từ 90% ở cả ba bài để mở khóa bài tiếp theo.</p></div>' +
+    '<h3 id="practice-title" tabindex="-1">Thực hành</h3><p>Đạt từ 90% ở cả ba bài để mở khóa ' +
+    (endingExam(course, lesson) ? 'bài kiểm tra cuối trình độ.' : 'bài tiếp theo.') + '</p></div>' +
     '<span class="practice-count" role="status"></span></header><div class="practice-picker" role="group" aria-label="Chọn bài thực hành"></div>' +
     '<div class="practice-stage"></div><div class="practice-actions"><button type="button" class="button button-primary practice-next" hidden></button></div></section></section></div>' +
     '<footer class="lesson-end">' + lessonFooter(course, lesson) + '</footer></article>';
@@ -477,7 +562,7 @@ function wirePractice(course, lesson, signal) {
       state.completed.add(key);
       main.querySelector('.lesson-end').innerHTML = lessonFooter(course, lesson);
       renderNavigation();
-      notify(Number(lesson.id) < course.lessons.length ? 'Đã mở khóa bài học tiếp theo.' : 'Đã hoàn thành giáo trình.');
+      notify(endingExam(course, lesson) ? 'Đã mở khóa bài kiểm tra cuối trình độ.' : 'Đã mở khóa bài học tiếp theo.');
     }
   }
 
@@ -519,13 +604,15 @@ function render(moveFocus = false) {
   lessonController?.abort();
   lessonController = new AbortController();
   route = readRoute();
-  const { course, lesson } = route;
-  const required = lesson && prerequisite(course, lesson);
+  const { course, lesson, exam } = route;
+  const step = lesson ?? exam;
+  const required = step && prerequisite(course, step);
   if (lesson && !required) remember(course, lesson);
   renderNavigation();
-  document.title = (lesson?.title ?? course.short) + ' · Web Foundations';
-  if (!lesson) main.innerHTML = coursePage(course);
-  else if (required) main.innerHTML = lockedPage(course, lesson, required);
+  document.title = (step?.title ?? course.short) + ' · Web Foundations';
+  if (!step) main.innerHTML = coursePage(course);
+  else if (required) main.innerHTML = lockedPage(course, step, required);
+  else if (exam) showExam(course, exam, lessonController.signal);
   else {
     const quiz = quizFor(course.id, lesson.id);
     main.innerHTML = lessonPage(course, lesson, quiz);
@@ -706,7 +793,7 @@ themeToggle.addEventListener('click', () => {
 });
 systemTheme.addEventListener('change', () => { if (!state.theme) applyTheme(); });
 document.querySelector('#outline-toggle').addEventListener('click', () => {
-  mobileOutline.innerHTML = outline(route.course, route.lesson, false);
+  mobileOutline.innerHTML = outline(route.course, route.lesson ?? route.exam, false);
   outlineDialog.showModal();
 });
 searchQuery.addEventListener('input', refreshSearch);

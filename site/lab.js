@@ -1,5 +1,5 @@
 import { drawArt, visualReport, runJavaScript, runPostgres, sqlMatch, sqlDifferences, inspectStructure } from './engines.js';
-import { passingScore as minimum } from './practices.js';
+import { passingScore } from './practices.js';
 import { codeBlock, escapeHTML, highlight, inline } from './present.js';
 import { icon } from './icons.js';
 
@@ -54,18 +54,19 @@ function shell(exercise, languages) {
       '<span class="visually-hidden">Kéo để so sánh bài làm với mẫu</span><input type="range" min="0" max="100" value="55" aria-valuetext="55% bài làm">' +
       '<span aria-hidden="true">Bài làm</span></label>' +
       '<div class="lab-summary"><div class="lab-score"><span>' + labels[exercise.kind] + '</span><strong>–</strong></div>' +
-      '<div class="lab-meter"><progress aria-label="' + labels[exercise.kind] + '" max="100" value="0"></progress><span aria-hidden="true"></span></div>' +
-      '<p class="lab-status" role="status"></p><p class="solution-criteria">Đạt 90% để mở mã lời giải.</p>' +
+      '<div class="lab-meter" style="--lab-minimum:' + (exercise.minimum ?? passingScore) +
+      '%"><progress aria-label="' + labels[exercise.kind] + '" max="100" value="0"></progress><span aria-hidden="true"></span></div>' +
+      '<p class="lab-status" role="status"></p><p class="solution-criteria"></p>' +
       '<div class="lab-feedback" hidden><h5>Phần cần chỉnh</h5>' +
       (visual ? '<button type="button" class="button button-secondary diff-button" aria-pressed="false">Tô vùng khác mẫu</button>' : '') +
       '<div class="lab-findings"></div></div>' +
       '<button type="button" class="button button-secondary solution-button" hidden aria-expanded="false">Xem mã lời giải</button></div>' +
     '</div></section></div>' +
     '<p class="practice-note">' + note + '</p>' +
-    '<section class="hint-steps" aria-label="Gợi ý từng bước">' +
+    (exercise.hints.length ? '<section class="hint-steps" aria-label="Gợi ý từng bước">' +
     '<div class="hint-head"><h5>' + icon('spark') + 'Gợi ý từng bước</h5><button type="button" class="button button-secondary next-hint"></button></div>' +
-    '<ol class="hint-list" aria-live="polite" aria-relevant="additions"></ol></section>' +
-    (exercise.kind === 'js'
+    '<ol class="hint-list" aria-live="polite" aria-relevant="additions"></ol></section>' : '') +
+    (exercise.kind === 'js' && !exercise.assessment
       ? '<details class="practice-hint"><summary>Ca kiểm tra</summary><ul>' +
         exercise.tests.map(test => '<li><code>' + escapeHTML(test.expression) + '</code></li>').join('') + '</ul></details>' : '') +
     '<div class="lab-solution" hidden></div></div></div>' +
@@ -92,6 +93,10 @@ function differenceList(items) {
     '</ol>' + (items.length > 8 ? '<p>Và ' + (items.length - 8) + ' khác biệt khác.</p>' : '');
 }
 
+function checklistScore(checks, missing) {
+  return checks.length ? Math.floor(100 * (checks.length - missing.length) / checks.length) : 100;
+}
+
 function checklist(items) {
   return '<ul class="result-lines structure-checks">' + items.map(({ label, passed }) =>
     '<li><strong>' + (passed ? 'Đạt' : 'Cần sửa') + '</strong> ' + escapeHTML(label) + '</li>').join('') + '</ul>';
@@ -107,6 +112,7 @@ function sqlTable({ columns, rows }) {
 }
 
 export function mountPractice(container, exercise, { stored, save, signal, notify }) {
+  const minimum = exercise.minimum ?? passingScore;
   const languages = Object.keys(exercise.starter);
   const draft = { ...exercise.starter };
   for (const language of languages) {
@@ -162,6 +168,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   }
 
   function updateHintButton() {
+    if (!hintButton) return;
     hintButton.textContent = revealed === exercise.hints.length ? 'Đã mở hết gợi ý'
       : 'Mở gợi ý ' + (revealed + 1) + '/' + exercise.hints.length;
     hintButton.setAttribute('aria-disabled', String(revealed === exercise.hints.length));
@@ -169,7 +176,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
 
   for (let i = 0; i < revealed; i++) addHint(i);
   updateHintButton();
-  hintButton.addEventListener('click', () => {
+  hintButton?.addEventListener('click', () => {
     if (revealed >= exercise.hints.length) return;
     addHint(revealed++);
     updateHintButton();
@@ -200,8 +207,12 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
 
   function updateUnlock() {
     const unlocked = best >= minimum;
-    solutionButton.hidden = !unlocked;
-    criteria.textContent = unlocked ? 'Mã lời giải đã mở. Kết quả tốt nhất ' + best + '%.' : 'Đạt 90% để mở mã lời giải.';
+    solutionButton.hidden = exercise.assessment || !unlocked;
+    if (exercise.assessment) {
+      criteria.textContent = 'Yêu cầu từ ' + minimum + '%. Tốt nhất ' + best + '%.';
+    } else {
+      criteria.textContent = unlocked ? 'Mã lời giải đã mở. Kết quả tốt nhất ' + best + '%.' : 'Đạt ' + minimum + '% để mở mã lời giải.';
+    }
   }
 
   function showScore(score, message, countAttempt = true) {
@@ -294,11 +305,19 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
         actual.getContext('2d').drawImage(canvas, 0, 0);
         const areas = report.regions.slice(0, 4).map(region => '<li>' + region.name +
           ' <span>· ' + region.pixels.toLocaleString('vi-VN') + ' điểm ảnh</span></li>').join('');
-        showFeedback(report.score, areas ? '<p>Vùng lệch nhiều nhất (đỏ khi bật lớp đánh dấu)</p><ol class="region-list">' + areas + '</ol>' : '');
+        const checks = exercise.checks ? inspectStructure(source.css, exercise) : [];
+        const missing = checks.filter(check => !check.passed);
+        const score = Math.min(report.score, checklistScore(checks, missing));
+        diffButton.hidden = !areas;
+        const details = [
+          areas ? '<p>Vùng lệch nhiều nhất (đỏ khi bật lớp đánh dấu)</p><ol class="region-list">' + areas + '</ol>' : '',
+          missing.length ? '<ul class="region-list">' + missing.map(check => '<li>' + escapeHTML(check.label) + '</li>').join('') + '</ul>' : '',
+        ].join('');
+        showFeedback(score, details);
         const changed = languages.some(name => source[name] !== exercise.starter[name]);
-        showScore(report.score, report.score >= minimum ? 'Đã đạt ngưỡng bài tập.' :
-          'Xem vùng cần chỉnh và kéo thanh để đối chiếu.', explicit || changed);
-        if (explicit && report.score < minimum) setView('compare');
+        showScore(score, score >= minimum ? 'Đã đạt ngưỡng bài tập.' :
+          'Xem phần cần chỉnh trong kết quả.', explicit || (!exercise.assessment && changed));
+        if (explicit && areas && score < minimum) setView('compare');
       } else if (exercise.kind === 'js') {
         const results = await runJavaScript(source.js, exercise.tests, activeSignal);
         if (current !== generation || signal.aborted) return;
@@ -326,8 +345,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
         const differences = sqlDifferences(output, exercise.expected);
         const checks = exercise.checks ? inspectStructure(source.sql, exercise) : [];
         const missing = checks.filter(check => !check.passed);
-        const syntaxScore = checks.length ? Math.floor(100 * (checks.length - missing.length) / checks.length) : 100;
-        const score = Math.min(sqlMatch(output, exercise.expected), syntaxScore);
+        const score = Math.min(sqlMatch(output, exercise.expected), checklistScore(checks, missing));
         showFeedback(score, differenceList([
           ...missing.map(check => ({ label: check.label, actual: 'Chưa đạt', expected: 'Đạt tiêu chí SQL trong đề' })),
           ...differences,
@@ -432,7 +450,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     schedulePreview();
   });
   solutionButton.addEventListener('click', () => {
-    if (best < minimum) return;
+    if (exercise.assessment || best < minimum) return;
     solutionVisible = !solutionVisible;
     solution.hidden = !solutionVisible;
     solutionButton.setAttribute('aria-expanded', String(solutionVisible));
