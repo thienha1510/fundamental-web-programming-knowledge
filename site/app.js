@@ -882,6 +882,9 @@ progress.addEventListener('click', () => { renderProgress(); progressDialog.show
 if (account) {
   const accountButton = document.querySelector('#account-trigger');
   const accountDialog = document.querySelector('#account-dialog');
+  const password = document.querySelector('#account-password');
+  const hostedApi = document.querySelector('meta[name="wf-pages-api"]')?.content;
+  if (hostedApi) password.href = new URL('/security?role=learner', hostedApi).href;
   const logout = document.querySelector('#account-logout');
   const status = document.querySelector('#account-sync');
   accountButton.hidden = false;
