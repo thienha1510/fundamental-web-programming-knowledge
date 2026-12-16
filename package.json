@@ -9,7 +9,8 @@
     "test:projects": "node scripts/check-projects.mjs",
     "pretest": "npm run build",
     "test": "node --test tests/*.test.mjs",
-    "test:site": "node scripts/check-site.mjs"
+    "test:site": "node scripts/check-site.mjs",
+    "test:interactions": "node scripts/check-interactions.mjs"
   },
   "engines": {
     "node": ">=24"

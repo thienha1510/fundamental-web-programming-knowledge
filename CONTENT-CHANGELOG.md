@@ -1,5 +1,11 @@
 # Cập nhật giáo trình — 16/12/2026
 
+## Sửa tay nắm so sánh và rà luồng tương tác
+
+Tay nắm cũ được vẽ bằng pseudo-element, còn pointer handler chỉ bật cho bài so hình. Đã thay bằng điều khiển slider có vùng chạm 44px, nhận kéo cho cả HTML/CSS, JavaScript, SQL và bài cấu trúc. Đồng bộ range/ARIA, hỗ trợ phím mũi tên, Home/End, Page Up/Down; giữ tay nắm trong khung ở hai đầu. Pointer capture được kết thúc khi nhả/hủy, đổi chế độ hoặc rời bài; văn bản kết quả vẫn chọn được ở bài không phải hình.
+
+Kiểm tra chuột, cảm ứng thật qua giao thức browser, bàn phím, ngoài biên, khung thường/mở rộng. Rà 50 bài/150 bài thực hành và 15 đề/30 bài thực hành: chuyển bài, so sánh, màn hình 360/768/1280px sáng/tối; chạy 260 ca JS trong sandbox browser, 56 bài cấu trúc và 19 bài so hình, worker SQL. Kiểm tra thêm mở khóa, bản nháp sau reload, điểm tốt nhất, đặt lại mã, lưu bài, theme, tìm kiếm bằng bàn phím, nộp/làm lại đề và storage hỏng. CI chạy kiểm tra browser trước khi xuất bản.
+
 ## Điều chỉnh giao diện học trực tiếp trên web
 
 Theo yêu cầu mới, đã bỏ khối Tự học trên máy khỏi cả năm trang giáo trình và các nút tải ZIP trong bài học. Giữ phần thực hành, mã mẫu đọc trực tiếp và lộ trình trong bài; bỏ hướng dẫn yêu cầu giải nén để bắt đầu học. Những mục dưới ghi lại đợt bổ sung trước đó.

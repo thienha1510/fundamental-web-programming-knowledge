@@ -35,14 +35,30 @@ try {
     assert.equal(await page.locator('.book-exercises li').count(),5);
     assert.equal(await page.locator('a[download], a[href*="downloads/"]').count(),0);
     assert.equal(await page.locator('.project-source').count(),lesson.sections.flatMap(s=>s.blocks).filter(b=>b.type==='project-code').length);
+    for (let i=0;i<3;i++) {
+      await page.locator(`[data-task="${i}"]`).click();
+      await expectPractice(page);
+    }
   }
-  console.log('50 bài: phần tự học, năm câu tự luyện và tệp nguồn hiển thị đúng.');
+  console.log('50 bài / 150 bài thực hành: chuyển bài, khung mã, so sánh và tệp nguồn hiển thị đúng.');
+  await page.setViewportSize({width:360,height:900});
+  for(const course of courses)for(const level of ['1','2','3']) {
+    await page.goto(base+'#/'+course.id+'/test/'+level);
+    await page.locator('.exam-form').waitFor();
+    assert.equal(await page.locator('[data-question]').count(),20);
+    for(let i=0;i<2;i++) {
+      await page.locator(`[data-exam-task="${i}"]`).click();
+      await expectPractice(page);
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tràn đề thi '+course.id+'/'+level);
+  }
+  console.log('15 đề thi / 30 bài thực hành: UI điện thoại, chuyển câu và chuyển bài đạt.');
   const summary=await page.evaluate(async()=>{
     const {courses}=await import('./curriculum.js');
     const {practicesFor}=await import('./practices.js');
     const {examFor}=await import('./exams.js');
     const {inspectStructure,drawArt,visualMatch,runJavaScript,runPostgres,sqlMatch}=await import('./engines.js');
-    let structures=0,visuals=0;
+    let structures=0,visuals=0,jsCases=0;
     for(const c of courses)for(const t of [...c.lessons.flatMap(l=>practicesFor(c.id,l.id)),...['1','2','3'].flatMap(l=>examFor(c.id,l).tasks)]){
       if(t.kind==='structure'){
         const result=inspectStructure(Object.values(t.solution)[0],t);
@@ -55,6 +71,11 @@ try {
         if(t.markupChecks && inspectStructure(t.solution.html,{format:'html',checks:t.markupChecks}).some(r=>!r.passed))throw Error('Semantics: '+t.title);
         visuals++;
       }
+      if(t.kind==='js') {
+        const results=await runJavaScript(t.solution.js,t.tests);
+        if(results.some(r=>!r.passed))throw Error(t.title+': '+JSON.stringify(results.filter(r=>!r.passed)));
+        jsCases+=results.length;
+      }
     }
     const task=practicesFor('nextjs','06')[2];
     if((await runJavaScript(task.solution.js,task.tests)).some(r=>!r.passed))throw Error('Loader browser');
@@ -62,7 +83,7 @@ try {
     if(sqlMatch(await runPostgres(sql.solution.sql),sql.expected)!==100)throw Error('PGlite browser');
     const form=practicesFor('html-css','03')[1];
     if(inspectStructure(form.solution.html.replace(' required',''),{format:'html',checks:form.markupChecks}).every(r=>r.passed))throw Error('Required không được chấm');
-    return {structures,visuals,loaderCases:task.tests.length};
+    return {structures,visuals,jsCases,loaderCases:task.tests.length};
   });
   console.log('Browser graders:',summary);
   await mkdir(new URL('../test-results/screenshots/',import.meta.url),{recursive:true});
@@ -89,3 +110,9 @@ try {
   console.log('360/768/1280px, light/dark, nguồn mở rộng và npm.cmd trên UI đạt.');
   await context.close();
 } finally {await browser?.close();server.kill();}
+
+async function expectPractice(page) {
+  assert.equal(await page.locator('.lab textarea').count(),1);
+  await page.locator('[data-view="compare"]').click();
+  assert.equal(await page.locator('.comparison-handle:visible').count(),1);
+}

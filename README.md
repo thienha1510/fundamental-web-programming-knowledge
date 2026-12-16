@@ -48,12 +48,15 @@ Mở địa chỉ terminal in ra. Khi cổng mặc định 4173 đã được d�
 npm.cmd test
 npx.cmd playwright install chromium
 npm.cmd run test:site
+npm.cmd run test:interactions
 npm.cmd run test:projects
 ```
 
 `npm test` build site rồi chạy hồi quy bộ chấm, 260 ca JS, 29 lời giải SQL và kiểm tra 50 bài/ZIP. `test:site` dùng browser riêng, kiểm tra HTML/JS/SQL engine và giao diện 360/768/1280px sáng/tối. `test:projects` khởi tạo PostgreSQL 18 riêng trong `test-results/`, chạy migration/test HTTP, build Next production, UI đăng nhập/CRUD và persistence qua restart. Test này không dùng database của người học và cần binary embedded-postgres đúng nền tảng. Các lệnh tạo browser/server riêng, không mở profile trình duyệt của người dùng.
 
 Các ZIP được build từ `examples/`, bỏ node_modules, .next và tệp .env thật. Chỉ `.env.example` chứa giá trị mẫu được đưa vào ZIP. Ghi chú phiên bản và kiểm tra: [CONTENT-CHANGELOG.md](CONTENT-CHANGELOG.md).
+
+`test:interactions` kéo ranh giới so sánh bằng chuột/cảm ứng, kiểm tra bàn phím và chế độ mở rộng cho cả bốn loại bài. Nó cũng thử mở khóa bài, bản nháp/điểm tốt nhất sau reload, đặt lại mã, lưu bài, theme, tìm kiếm, nộp/làm lại đề thi và storage hỏng.
 
 ## Xuất bản
 

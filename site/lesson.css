@@ -123,14 +123,16 @@
 .comparison canvas { display: block; width: 100%; height: auto; }
 .comparison-actual { position: relative; z-index: 1; clip-path: inset(0 calc(100% - var(--split)) 0 0); }
 .comparison-line { position: absolute; z-index: 2; top: 0; bottom: 0; left: calc(var(--split) - 1px); background: #326c4c; width: 2px; pointer-events: none; }
-.comparison-line::after { content: '‹ ›'; white-space: nowrap; font: 750 14px/1 var(--mono); background: #265e43; border: 2px solid #fff; color: #fff; border-radius: 20px; padding: 6px 7px; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); }
+.comparison-handle { position: absolute; z-index: 4; left: clamp(22px, var(--split), calc(100% - 22px)); top: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: ew-resize; pointer-events: auto; touch-action: none; user-select: none; }
+.comparison-handle::before { content: '‹ ›'; white-space: nowrap; font: 750 14px/1 var(--mono); background: #265e43; border: 2px solid #fff; color: #fff; border-radius: 20px; padding: 6px 7px; display: inline-block; }
+.comparison-handle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .comparison-tags { position: absolute; left: 7px; right: 7px; bottom: 7px; z-index: 3; display: flex; justify-content: space-between; pointer-events: none; }
 .comparison-tags > span { padding: 4px 6px; border-radius: 5px; background: #1d392c; color: #f0f9ed; font-size: 10px; font-weight: 700; }
 .comparison[data-mode=actual] .comparison-actual { clip-path: none; }
 .comparison[data-mode=actual] .comparison-target { visibility: hidden; }
 .comparison[data-mode=target] .comparison-actual { visibility: hidden; }
 .comparison[data-mode=compare]:has(canvas) { cursor: ew-resize; touch-action: pan-y; }
-.comparison:not([data-mode=compare]) .comparison-line, .comparison:not([data-mode=compare]) .comparison-tags { display: none; }
+.comparison:not([data-mode=compare]) .comparison-line, .comparison:not([data-mode=compare]) .comparison-tags, .comparison:not([data-mode=compare]) .comparison-handle { display: none; }
 .compare-control { display: grid; grid-template-columns: auto minmax(75px, 1fr) auto; gap: 8px; align-items: center; margin-top: 6px; font-size: 11px; color: var(--muted); font-weight: 750; }
 .compare-control input { width: 100%; min-height: 31px; margin: 0; }
 .result-layer { background: var(--surface); min-height: 180px; overflow: auto; scrollbar-width: thin; }

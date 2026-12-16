@@ -48,7 +48,9 @@ function shell(exercise, languages) {
       '<div class="preview-wrap"><div class="comparison" data-mode="' + (visual ? 'target' : 'actual') + '">' +
         outputLayer(visual, 'target', 'Kết quả mẫu') + outputLayer(visual, 'actual', 'Kết quả của bạn') +
         (visual ? '<canvas class="comparison-diff" aria-hidden="true" hidden></canvas>' : '') +
-        '<div class="comparison-line" aria-hidden="true"></div>' +
+        '<div class="comparison-line" aria-hidden="true"></div><button type="button" class="comparison-handle" role="slider" ' +
+          'aria-label="Kéo ranh giới so sánh" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55" ' +
+          'aria-valuetext="55% bài làm" aria-orientation="horizontal"></button>' +
         (visual ? '<div class="comparison-tags" aria-hidden="true"><span>Bài làm</span><span>Mẫu</span></div>' : '') + '</div>' +
       '<label class="compare-control" ' + (visual ? '' : 'hidden') + '><span aria-hidden="true">Mẫu</span>' +
       '<span class="visually-hidden">Kéo để so sánh bài làm với mẫu</span><input type="range" min="0" max="100" value="55" aria-valuetext="55% bài làm">' +
@@ -146,6 +148,14 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   const actual = compare.querySelector('.comparison-actual');
   const slider = container.querySelector('input[type="range"]');
   const sliderControl = slider.closest('label');
+  const handle = compare.querySelector('.comparison-handle');
+  let dragging;
+  function endDrag() {
+    if (!dragging) return;
+    const { target, id } = dragging;
+    dragging = null;
+    if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
+  }
   const workspace = container.querySelector('.lab-workspace');
   const dock = container.querySelector('.lab-dock');
   const dialog = container.querySelector('.lab-dialog');
@@ -236,6 +246,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   }
 
   function setView(mode) {
+    if (mode !== 'compare') endDrag();
     compare.dataset.mode = mode;
     container.querySelectorAll('[data-view]').forEach(button =>
       button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
@@ -381,23 +392,44 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     setView('compare');
     compare.style.setProperty('--split', slider.value + '%');
     slider.setAttribute('aria-valuetext', slider.value + '% bài làm');
+    handle.setAttribute('aria-valuenow', slider.value);
+    handle.setAttribute('aria-valuetext', slider.value + '% bài làm');
   }
   slider.addEventListener('input', applySplit);
-  if (visual) {
-    const usePointer = event => {
-      const area = compare.getBoundingClientRect();
-      slider.value = String(Math.round(100 * (event.clientX - area.left) / area.width));
-      applySplit();
-    };
-    compare.addEventListener('pointerdown', event => {
-      if (compare.dataset.mode !== 'compare' || event.button !== 0) return;
-      compare.setPointerCapture(event.pointerId);
-      usePointer(event);
-    });
-    compare.addEventListener('pointermove', event => {
-      if (compare.hasPointerCapture(event.pointerId)) usePointer(event);
-    });
+  function usePointer(event) {
+    const area = compare.getBoundingClientRect();
+    if (!area.width) return;
+    slider.value = String(Math.max(0, Math.min(100, Math.round(100 * (event.clientX - area.left - (dragging?.offset ?? 0)) / area.width))));
+    applySplit();
   }
+  compare.addEventListener('pointerdown', event => {
+    if (compare.dataset.mode !== 'compare' || event.button !== 0 || !event.isPrimary || dragging) return;
+    if (!visual && !event.target.closest('.comparison-handle')) return;
+    event.preventDefault();
+    const target = event.target.closest('.comparison-handle') ?? compare;
+    const area = compare.getBoundingClientRect();
+    const offset = target === handle ? event.clientX - area.left - area.width * Number(slider.value) / 100 : 0;
+    dragging = { target, id: event.pointerId, offset };
+    target.setPointerCapture(event.pointerId);
+    if (target === handle) handle.focus({ preventScroll: true });
+    usePointer(event);
+  });
+  compare.addEventListener('pointermove', event => {
+    if (dragging?.id === event.pointerId) usePointer(event);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) compare.addEventListener(type, event => {
+    if (dragging?.id === event.pointerId) endDrag();
+  });
+  handle.addEventListener('keydown', event => {
+    const increment = event.shiftKey ? 10 : 1;
+    const value = Number(slider.value);
+    const keys = { ArrowLeft: value - increment, ArrowDown: value - increment, ArrowRight: value + increment,
+      ArrowUp: value + increment, PageDown: value - 10, PageUp: value + 10, Home: 0, End: 100 };
+    if (!(event.key in keys)) return;
+    event.preventDefault();
+    slider.value = String(Math.max(0, Math.min(100, keys[event.key])));
+    applySplit();
+  });
   editor.addEventListener('scroll', syncScroll);
   editor.addEventListener('select', updatePosition);
   editor.addEventListener('click', updatePosition);
@@ -476,6 +508,7 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
     if (!signal.aborted) expand.focus();
   });
   signal.addEventListener('abort', () => {
+    endDrag();
     observeEditor.disconnect();
     clearTimeout(previewTimer);
     runController?.abort();
