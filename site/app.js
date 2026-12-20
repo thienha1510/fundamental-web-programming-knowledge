@@ -205,6 +205,7 @@ function firstUnfinished(course) {
 }
 
 function prerequisite(course, step) {
+  if (account?.user.role === 'admin') return null;
   const sequence = stepsFor(course);
   const index = sequence.findIndex(item => item.id === step.id && item.kind === step.kind);
   return sequence.slice(0, index).find(item => !stepDone(course, item));
@@ -890,6 +891,13 @@ if (account) {
   accountButton.hidden = false;
   accountButton.innerHTML = icon('user') + '<span>Tài khoản</span>';
   document.querySelector('#account-name').textContent = account.user.displayName + ' · @' + account.user.username;
+  if (account.user.role === 'admin') {
+    accountButton.setAttribute('aria-label', 'Tài khoản quản trị');
+    document.querySelector('#account-heading').textContent = 'Tài khoản quản trị';
+    const access = document.querySelector('#account-access');
+    access.textContent = 'Quản trị viên · Đã mở toàn bộ bài học và bài kiểm tra.';
+    access.hidden = false;
+  }
   accountButton.addEventListener('click', () => accountDialog.showModal());
   document.querySelector('#account-retry').addEventListener('click', async () => {
     if (await account.flush()) status.textContent = 'Điểm và hoạt động đã được đồng bộ.';

@@ -68,6 +68,8 @@ Mã nguồn có tích hợp hồ sơ học viên, điểm và hoạt động v�
 
 Bản GitHub Pages đã kết nối API Cloudflare công khai. Người chưa đăng nhập được chuyển đến cổng xác thực HTTPS để đăng ký hoặc đăng nhập, sau đó quay về đúng bài đang mở trên Pages. Đăng ký thành công yêu cầu đăng nhập riêng. Thông tin tài khoản, điểm bài học, bài kiểm tra và hoạt động được đồng bộ trên server; bản nháp và dấu trang vẫn lưu theo thiết bị. Nút **Tài khoản** hiển thị người đang học và cho phép đăng xuất.
 
+Dùng tài khoản quản trị hiện có để đăng nhập tại cổng học sẽ mở toàn bộ 50 bài học và 15 bài kiểm tra ngay. Hộp **Tài khoản** hiển thị chế độ quản trị. Điểm và trạng thái hoàn thành tiếp tục dựa trên bài thực sự đã làm. Tài khoản học viên thường học theo lộ trình và ngưỡng điểm của giáo trình.
+
 Workflow đọc biến repository `FOUNDATIONS_API_ORIGIN` và build bản tích hợp từ repository `web-programming-knowledge-admin`. Trước khi xuất bản, `scripts/check-pages-build.mjs` kiểm tra artifact thật để chặn liên kết từ cổng học viên sang admin/dashboard. API ở localhost chỉ dùng cho phát triển. Không đặt mật khẩu quản trị, session token hoặc dữ liệu người học trong repository hay tài nguyên Pages.
 
 Kiểm tra tài khoản trên bản đã triển khai bằng lệnh sau. Lệnh này chủ động tạo một tài khoản có tiền tố `qa.sync.` để kiểm thử đăng ký, mật khẩu nhập lại, đăng nhập, lưu điểm qua UI, đồng bộ sang trình duyệt sạch, tải lại trang và đăng xuất; không chạy tự động trong CI.

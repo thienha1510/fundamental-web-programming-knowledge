@@ -51,6 +51,11 @@ jobs:
       - name: Check integrated learner portal
         if: env.PAGES_API_ORIGIN != ''
         run: node scripts/check-pages-build.mjs admin-source/.generated/pages
+      - name: Check administrator learning access
+        if: env.PAGES_API_ORIGIN != ''
+        env:
+          ADMIN_SOURCE_DIR: admin-source
+        run: node scripts/check-admin-learning.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
