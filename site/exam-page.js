@@ -31,7 +31,7 @@ export function examMarkup({ title, track, courseHref, previousHref, nextHref, n
     (nextTitle ? 'Học ' + esc(nextTitle) : 'Về giáo trình') + icon('arrow') + '</a></nav></footer></article>';
 }
 
-export function wireExam(root, exam, record, { save, signal, notify, onPass }) {
+export function wireExam(root, exam, record, { save, signal, notify, onPass, allowNavigation = false }) {
   const metrics = root.querySelector('.exam-metrics');
   const questionNav = root.querySelector('.exam-question-nav');
   const answerCount = root.querySelector('.exam-answered');
@@ -82,7 +82,7 @@ export function wireExam(root, exam, record, { save, signal, notify, onPass }) {
       button.querySelector('.practice-best').textContent = (passed ? 'Đạt · ' : 'Tốt nhất · ') + score + '%';
     });
     const passed = examPassed(record);
-    nextLink.hidden = !passed;
+    nextLink.hidden = !passed && !allowNavigation;
     const text = passed ? 'Đã vượt qua bài kiểm tra.' : 'Cần đạt đủ ba ngưỡng điểm để vượt qua bài kiểm tra.';
     if (outcome.textContent !== text) outcome.textContent = text;
     if (passed && !alreadyPassed) {

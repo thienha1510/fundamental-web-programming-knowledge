@@ -50,12 +50,15 @@ try {
         await expect(page.locator('main h1')).toHaveText(lesson.title);
         await expect(page.locator('#guided-lab')).toBeVisible();
         assert.equal(await page.locator('#locked-title').count(), 0);
+        await expect(page.locator('.lesson-end nav a.button-primary')).toBeVisible();
+        assert.equal(await page.locator('.lesson-end nav button[disabled]').count(), 0);
         await noAdminLinks(page);
         checked++;
       }
       for (const level of ['1', '2', '3']) {
         await page.goto(base + '#/' + course.id + '/test/' + level);
         await expect(page.locator('.exam-form')).toBeVisible();
+        await expect(page.locator('.exam-continue')).toBeVisible();
         assert.equal(await page.locator('#locked-title').count(), 0);
         await noAdminLinks(page);
         checked++;

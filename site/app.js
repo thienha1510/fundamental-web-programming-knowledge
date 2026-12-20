@@ -459,11 +459,12 @@ function lessonFooter(course, lesson) {
   const next = exam ?? course.lessons[Number(id)];
   const label = exam ? 'Kiểm tra cuối trình độ' : 'Bài tiếp';
   const complete = isComplete(course, lesson);
-  return '<p class="lesson-completion">' + icon(complete ? 'check' : 'lock') +
-    (complete ? 'Đã hoàn thành bài học' : 'Cần đạt từ 90% ở cả ba bài thực hành') +
+  const canContinue = !isLocked(course, next);
+  return '<p class="lesson-completion">' + icon(complete ? 'check' : canContinue ? 'arrow' : 'lock') +
+    (complete ? 'Đã hoàn thành bài học' : canContinue ? 'Quyền quản trị cho phép chuyển bài ngay.' : 'Cần đạt từ 90% ở cả ba bài thực hành') +
     '</p><nav aria-label="Chuyển bài">' +
     (previous ? '<a class="button button-secondary" href="' + href(course, previous) + '">' + icon('prev') + 'Bài trước</a>' : '') +
-    (complete
+    (canContinue
       ? '<a class="button button-primary" href="' + href(course, next) + '" title="' + esc(next.title) + '">' + label + ' ' + icon('arrow') + '</a>'
       : '<button type="button" class="button button-secondary" disabled>' + icon('lock') + label + ' đang khóa</button>') +
     '</nav>';
@@ -496,6 +497,7 @@ function showExam(course, exam, signal) {
     nextTitle: next?.label,
   });
   wireExam(main, examFor(course.id, exam.id), record, {
+    allowNavigation: account?.user.role === 'admin',
     save: () => {
       state.exams.set(key, record);
       persist();
