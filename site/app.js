@@ -445,7 +445,9 @@ function quizMarkup(quiz) {
     esc(quiz.question) + '</legend>' +
     quiz.choices.map((choice, index) => '<label><input type="radio" name="choice" value="' + index +
       '" required><span>' + esc(choice) + '</span></label>').join('') +
-    '</fieldset><button type="submit" class="button button-primary">Kiểm tra câu trả lời</button><p class="quiz-feedback" role="status"></p></form>';
+    '</fieldset><button type="submit" class="button button-primary">Kiểm tra câu trả lời</button><p class="quiz-feedback" role="status"></p>' +
+    (account?.user.role === 'admin' ? '<aside class="admin-answer lesson-quiz-answer"><strong>Đáp án: </strong>' + inline(quiz.solution) +
+      '<p>' + inline(quiz.explanation) + '</p></aside>' : '') + '</form>';
 }
 
 function endingExam(course, lesson) {
@@ -498,6 +500,7 @@ function showExam(course, exam, signal) {
   });
   wireExam(main, examFor(course.id, exam.id), record, {
     allowNavigation: account?.user.role === 'admin',
+    revealAnswers: account?.user.role === 'admin',
     save: () => {
       state.exams.set(key, record);
       persist();
@@ -538,11 +541,13 @@ function lessonPage(course, lesson, quiz) {
     '<p class="exercise-lead">Kiểm tra kiến thức, sau đó thử tự giải các câu trong giáo trình.</p>' +
     quizMarkup(quiz) +
     '<section class="book-exercises"><h3>Tự luyện theo giáo trình</h3><ol>' + lesson.exercises.map(([question, answer], i) =>
-      '<li><p><strong>' + (i + 1) + '.</strong> ' + inline(question) + '</p><details><summary>Xem đáp án</summary><p>' +
-      inline(answer) + '</p></details></li>').join('') + '</ol></section>' +
+      '<li><p><strong>' + (i + 1) + '.</strong> ' + inline(question) + '</p>' + (account?.user.role === 'admin'
+        ? '<div class="admin-answer book-answer"><strong>Đáp án</strong><p>' + inline(answer) + '</p></div>'
+        : '<details><summary>Xem đáp án</summary><p>' + inline(answer) + '</p></details>') + '</li>').join('') + '</ol></section>' +
     '<section class="practice" id="practice" aria-labelledby="practice-title"><header class="practice-overview"><div>' +
-    '<h3 id="practice-title" tabindex="-1">Thực hành</h3><p>Đạt từ 90% ở cả ba bài để mở khóa ' +
-    (endingExam(course, lesson) ? 'bài kiểm tra cuối trình độ.' : 'bài tiếp theo.') + '</p></div>' +
+    '<h3 id="practice-title" tabindex="-1">Thực hành</h3><p>' + (account?.user.role === 'admin'
+      ? 'Quyền quản trị · Lời giải hiển thị sẵn, có thể chuyển bài ngay.'
+      : 'Đạt từ 90% ở cả ba bài để mở khóa ' + (endingExam(course, lesson) ? 'bài kiểm tra cuối trình độ.' : 'bài tiếp theo.')) + '</p></div>' +
     '<span class="practice-count" role="status"></span></header><div class="practice-picker" role="group" aria-label="Chọn bài thực hành"></div>' +
     '<div class="practice-stage"></div><div class="practice-actions"><button type="button" class="button button-primary practice-next" hidden></button></div></section></section></div>' +
     '<footer class="lesson-end">' + lessonFooter(course, lesson) + '</footer></article>';
@@ -663,6 +668,7 @@ function wirePractice(course, lesson, signal) {
     const id = taskKey(task);
     updateProgress();
     mountPractice(stage, task, {
+      revealAnswers: account?.user.role === 'admin',
       stored: state.labs.get(id),
       save: value => {
         state.labs.set(id, value);
@@ -897,7 +903,7 @@ if (account) {
     accountButton.setAttribute('aria-label', 'Tài khoản quản trị');
     document.querySelector('#account-heading').textContent = 'Tài khoản quản trị';
     const access = document.querySelector('#account-access');
-    access.textContent = 'Quản trị viên · Đã mở toàn bộ bài học và bài kiểm tra.';
+    access.textContent = 'Quản trị viên · Đã mở toàn bộ bài học và bài kiểm tra. Đáp án và lời giải hiển thị sẵn.';
     access.hidden = false;
   }
   accountButton.addEventListener('click', () => accountDialog.showModal());

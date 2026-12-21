@@ -19,7 +19,7 @@ function outputLayer(visual, name, label) {
     : '<div class="result-layer comparison-' + name + '" aria-label="' + label + '"></div>';
 }
 
-function shell(exercise, languages) {
+function shell(exercise, languages, revealAnswers) {
   const visual = exercise.kind === 'visual';
   const note = visual ? 'Khung có kích thước cố định và chấm các vùng có nội dung. Hãy thử thay đổi rồi kéo để so hình.'
     : exercise.kind === 'sql' ? 'PostgreSQL chạy trong trình duyệt. Mỗi lượt dùng lại dữ liệu mẫu từ đầu và so tên cột, thứ tự, giá trị các hàng.'
@@ -69,8 +69,8 @@ function shell(exercise, languages) {
     (exercise.hints.length ? '<section class="hint-steps" aria-label="Gợi ý từng bước">' +
     '<div class="hint-head"><h5>' + icon('spark') + 'Gợi ý từng bước</h5><button type="button" class="button button-secondary next-hint"></button></div>' +
     '<ol class="hint-list" aria-live="polite" aria-relevant="additions"></ol></section>' : '') +
-    (exercise.kind === 'js' && !exercise.assessment
-      ? '<details class="practice-hint"><summary>Ca kiểm tra</summary><ul>' +
+    (exercise.kind === 'js' && (!exercise.assessment || revealAnswers)
+      ? '<details class="practice-hint"' + (revealAnswers ? ' open' : '') + '><summary>Ca kiểm tra</summary><ul>' +
         exercise.tests.map(test => '<li><code>' + escapeHTML(test.expression) + '</code></li>').join('') + '</ul></details>' : '') +
     '<div class="lab-solution" hidden></div></div></div>' +
     '<dialog class="lab-dialog" aria-label="Thực hành tương tác"><div class="dialog-header"><h2>' +
@@ -114,7 +114,7 @@ function sqlTable({ columns, rows }) {
       '<tr>' + row.map(cell => '<td>' + value(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
 }
 
-export function mountPractice(container, exercise, { stored, save, signal, notify }) {
+export function mountPractice(container, exercise, { stored, save, signal, notify, revealAnswers = false }) {
   const minimum = exercise.minimum ?? passingScore;
   const languages = Object.keys(exercise.starter);
   const draft = { ...exercise.starter };
@@ -127,11 +127,11 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   let runController;
   let previewTimer;
   let generation = 0;
-  let solutionVisible = false;
+  let solutionVisible = revealAnswers;
   let editingStarted = false;
   const fileViews = new Map();
   const visual = exercise.kind === 'visual';
-  container.innerHTML = shell(exercise, languages);
+  container.innerHTML = shell(exercise, languages, revealAnswers);
   const editor = container.querySelector('textarea');
   const numbers = container.querySelector('.line-numbers');
   const syntax = container.querySelector('.editor-highlight');
@@ -167,7 +167,8 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   const diffButton = container.querySelector('.diff-button');
   const hintList = container.querySelector('.hint-list');
   const hintButton = container.querySelector('.next-hint');
-  let revealed = Math.min(exercise.hints.length, Math.max(0, Math.floor(Number(stored?.revealed) || 0)));
+  let revealed = revealAnswers ? exercise.hints.length
+    : Math.min(exercise.hints.length, Math.max(0, Math.floor(Number(stored?.revealed) || 0)));
   let diffOn = false;
   const snapshot = () => ({ draft: { ...draft }, best, attempted, revealed, revision: exercise.revision ?? 1 });
   const filename = name => exercise.filename ?? languageName[name];
@@ -219,8 +220,10 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
 
   function updateUnlock() {
     const unlocked = best >= minimum;
-    solutionButton.hidden = exercise.assessment || !unlocked;
-    if (exercise.assessment) {
+    solutionButton.hidden = revealAnswers || exercise.assessment || !unlocked;
+    if (revealAnswers) {
+      criteria.textContent = 'Quyền quản trị · Lời giải và gợi ý hiển thị sẵn.';
+    } else if (exercise.assessment) {
       criteria.textContent = 'Yêu cầu từ ' + minimum + '%. Tốt nhất ' + best + '%.';
     } else {
       criteria.textContent = unlocked ? 'Mã lời giải đã mở. Kết quả tốt nhất ' + best + '%.' : 'Đạt ' + minimum + '% để mở mã lời giải.';
@@ -490,13 +493,17 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   solutionButton.addEventListener('click', () => {
     if (exercise.assessment || best < minimum) return;
     solutionVisible = !solutionVisible;
+    showSolution();
+  });
+  function showSolution() {
     solution.hidden = !solutionVisible;
     solutionButton.setAttribute('aria-expanded', String(solutionVisible));
     solutionButton.textContent = solutionVisible ? 'Ẩn mã lời giải' : 'Xem mã lời giải';
     if (solutionVisible && !solution.childElementCount) {
       solution.innerHTML = languages.map(name => codeBlock(filename(name) + ' · Lời giải', exercise.solution[name])).join('');
     }
-  });
+  }
+  showSolution();
   expand.addEventListener('click', () => {
     dialog.querySelector('.lab-dialog-body').append(workspace);
     dialog.showModal();

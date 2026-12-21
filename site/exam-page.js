@@ -31,7 +31,7 @@ export function examMarkup({ title, track, courseHref, previousHref, nextHref, n
     (nextTitle ? 'Học ' + esc(nextTitle) : 'Về giáo trình') + icon('arrow') + '</a></nav></footer></article>';
 }
 
-export function wireExam(root, exam, record, { save, signal, notify, onPass, allowNavigation = false }) {
+export function wireExam(root, exam, record, { save, signal, notify, onPass, allowNavigation = false, revealAnswers = false }) {
   const metrics = root.querySelector('.exam-metrics');
   const questionNav = root.querySelector('.exam-question-nav');
   const answerCount = root.querySelector('.exam-answered');
@@ -45,6 +45,14 @@ export function wireExam(root, exam, record, { save, signal, notify, onPass, all
   const stage = root.querySelector('.practice-stage');
   const outcome = root.querySelector('.exam-outcome');
   const nextLink = root.querySelector('.exam-continue');
+  if (revealAnswers) {
+    const key = document.createElement('section');
+    key.className = 'exam-section admin-exam-answers';
+    key.innerHTML = '<h2>Đáp án trắc nghiệm · Quản trị</h2><ol>' + exam.questions.map(question =>
+      '<li><strong>' + esc(question.prompt) + '</strong><p class="admin-answer">Đáp án: ' +
+      esc(question.choices[question.solution]) + '</p></li>').join('') + '</ol>';
+    root.querySelector('.exam-practice').before(key);
+  }
   const currentQuizScore = () => exam.questions.filter((question, index) => record.answers[index] === question.solution).length;
   const labels = ['Trắc nghiệm', 'Thực hành trung bình', 'Thực hành khó'];
   const requirements = [quizMinimum, ...taskMinimums];
@@ -123,6 +131,7 @@ export function wireExam(root, exam, record, { save, signal, notify, onPass, all
       '</span>' + esc(prompt) + '</legend>' + choices.map((label, index) => '<label><input type="radio" name="answer" value="' +
       index + '"' + (choice === index ? ' checked' : '') + (record.submitted ? ' disabled' : '') + '><span>' + esc(label) +
       '</span></label>').join('') +
+      (revealAnswers ? '<p class="admin-answer exam-question-answer"><strong>Đáp án: </strong>' + esc(choices[solution]) + '</p>' : '') +
       (record.submitted ? '<p class="exam-answer-result">' + (solution === choice ? 'Câu này đúng.' : 'Câu này chưa đúng.') + '</p>' : '');
     questionSteps[0].disabled = record.question === 0;
     questionSteps[1].disabled = record.question === questionCount - 1;
@@ -179,6 +188,7 @@ export function wireExam(root, exam, record, { save, signal, notify, onPass, all
     selectedTask = index;
     updateResults();
     mountPractice(stage, exam.tasks[index], {
+      revealAnswers,
       stored: record.tasks[index],
       save: value => {
         record.tasks[index] = value;

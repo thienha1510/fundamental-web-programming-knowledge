@@ -4,6 +4,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { courses } from '../site/curriculum.js';
+import { practicesFor } from '../site/practices.js';
+import { examFor } from '../site/exams.js';
+import { quizFor } from '../site/quizzes.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const adminSource = resolve(root, process.env.ADMIN_SOURCE_DIR ?? '../../web-programming-knowledge-admin');
@@ -29,6 +32,18 @@ async function noAdminLinks(page) {
   assert.deepEqual(await page.locator('a[href]').evaluateAll(links => links.map(link => new URL(link.href))
     .filter(url => /(?:^|\/)(?:admin|dashboard)(?:\/|\.|$)/i.test(url.pathname)).map(url => url.href)), []);
 }
+async function visibleSolution(page, task) {
+  await expect(page.locator('.lab-solution')).toBeVisible();
+  const blocks = page.locator('.lab-solution .lesson-code pre code');
+  await expect(blocks).toHaveCount(Object.keys(task.starter).length);
+  assert.deepEqual(await blocks.allTextContents(), Object.keys(task.starter).map(language => task.solution[language]));
+  await expect(page.locator('.solution-button')).toBeHidden();
+  assert.equal(await page.locator('.hint-list > li').count(), task.hints.length);
+  const layout = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    overflowing: [...document.querySelectorAll('main *')].filter(node => node.getBoundingClientRect().right > innerWidth + 1)
+      .slice(0, 10).map(node => ({ tag: node.tagName, class: node.className })) }));
+  assert.ok(layout.scrollWidth <= layout.width, 'Answer content must fit the viewport: ' + task.title + ' ' + page.url() + ' ' + JSON.stringify(layout));
+}
 try {
   browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -39,6 +54,8 @@ try {
   assert.equal(before.user.role, 'admin');
   assert.deepEqual(before.scores, {});
   let checked = 0;
+  let solutions = 0;
+  const expandedKinds = new Set();
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const course of courses) {
@@ -52,6 +69,23 @@ try {
         assert.equal(await page.locator('#locked-title').count(), 0);
         await expect(page.locator('.lesson-end nav a.button-primary')).toBeVisible();
         assert.equal(await page.locator('.lesson-end nav button[disabled]').count(), 0);
+        const quiz = quizFor(course.id, lesson.id);
+        await expect(page.locator('.lesson-quiz-answer')).toContainText(quiz.solution.replaceAll('`', ''));
+        assert.equal(await page.locator('.book-answer').count(), lesson.exercises.length);
+        assert.equal(await page.locator('.book-exercises details').count(), 0);
+        for (const [index, task] of practicesFor(course.id, lesson.id).entries()) {
+          await page.locator('[data-task="' + index + '"]').click();
+          await visibleSolution(page, task);
+          solutions++;
+          if (width === 1280 && !expandedKinds.has(task.kind)) {
+            expandedKinds.add(task.kind);
+            await page.locator('.lab-expand').click();
+            await expect(page.locator('.lab-dialog .lab-solution')).toBeVisible();
+            await page.locator('.lab-close').click();
+            await page.locator('.reset-button').click();
+            await visibleSolution(page, task);
+          }
+        }
         await noAdminLinks(page);
         checked++;
       }
@@ -59,6 +93,20 @@ try {
         await page.goto(base + '#/' + course.id + '/test/' + level);
         await expect(page.locator('.exam-form')).toBeVisible();
         await expect(page.locator('.exam-continue')).toBeVisible();
+        const exam = examFor(course.id, level);
+        const answerKey = page.locator('.admin-exam-answers > ol > li');
+        await expect(answerKey).toHaveCount(exam.questions.length);
+        for (const [index, question] of exam.questions.entries()) {
+          await expect(answerKey.nth(index).locator('.admin-answer')).toContainText(question.choices[question.solution]);
+        }
+        await page.locator('[data-question="19"]').click();
+        const question = exam.questions[19];
+        await expect(page.locator('.exam-question-answer')).toContainText(question.choices[question.solution]);
+        for (const [index, task] of exam.tasks.entries()) {
+          await page.locator('[data-exam-task="' + index + '"]').click();
+          await visibleSolution(page, task);
+          solutions++;
+        }
         assert.equal(await page.locator('#locked-title').count(), 0);
         await noAdminLinks(page);
         checked++;
@@ -89,9 +137,26 @@ try {
     await expect(learnerPage.locator('#locked-title')).toBeVisible();
     await noAdminLinks(learnerPage);
   }
+  await learnerPage.goto(base + '#/javascript/01');
+  await expect(learnerPage.locator('#guided-lab')).toBeVisible();
+  await expect(learnerPage.locator('.lab-solution')).toBeHidden();
+  await expect(learnerPage.locator('.solution-button')).toBeHidden();
+  assert.equal(await learnerPage.locator('.lesson-quiz-answer, .book-answer').count(), 0);
+  assert.equal(await learnerPage.locator('.book-exercises details[open]').count(), 0);
+  const completed = {};
+  for (const id of ['01', '02', '03']) for (const task of practicesFor('javascript', id)) {
+    completed['javascript/' + id + '/' + task.id] = { best: 100, attempted: true, revision: task.revision ?? 1 };
+  }
+  await learnerPage.evaluate(({ profile, labs }) => localStorage.setItem('web-foundations-v1-account-' + profile,
+    JSON.stringify({ labs, role: 'admin', user: { role: 'admin' } })), { profile: student.profile, labs: completed });
+  await learnerPage.goto(base + '#/javascript/test/1');
+  await learnerPage.reload();
+  await expect(learnerPage.locator('.exam-form')).toBeVisible();
+  assert.equal(await learnerPage.locator('.admin-exam-answers, .exam-question-answer').count(), 0);
+  await expect(learnerPage.locator('.lab-solution')).toBeHidden();
   assert.equal((await learnerContext.request.post(origin + '/api/auth/admin/login', { data: learner })).status(), 401);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ adminRoutes: checked, viewports: [1280, 390], emptyScoresPreserved: true,
+  console.log(JSON.stringify({ adminRoutes: checked, modelSolutions: solutions, viewports: [1280, 390], emptyScoresPreserved: true,
     learnerGates: 'preserved', logout: 'passed', errors }));
 } finally {
   await browser?.close();

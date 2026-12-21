@@ -156,7 +156,10 @@
 .practice-hint summary { cursor: pointer; min-height: 28px; padding-block: 5px; width: fit-content; font-weight: 750; }
 .practice-hint p { color: var(--muted); }
 .lab-solution { margin-top: 9px; }
+.admin-answer { margin-top: 9px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); color: var(--ink); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.admin-answer p { margin-top: 5px; }
 .lab-solution .lesson-code + .lesson-code { margin-top: 8px; }
+.practice-hint code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .practice-note { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .lab-dialog { width: min(calc(100vw - 24px),1280px); max-height: 94dvh; }
 .lab-dialog .lab-editor-body, .lab-dialog textarea { min-height: min(54dvh,480px); }

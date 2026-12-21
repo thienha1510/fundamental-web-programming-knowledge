@@ -70,6 +70,8 @@ Bản GitHub Pages đã kết nối API Cloudflare công khai. Người chưa đ
 
 Dùng tài khoản quản trị hiện có để đăng nhập tại cổng học sẽ mở toàn bộ 50 bài học và 15 bài kiểm tra ngay. Hộp **Tài khoản** hiển thị chế độ quản trị. Điểm và trạng thái hoàn thành tiếp tục dựa trên bài thực sự đã làm. Tài khoản học viên thường học theo lộ trình và ngưỡng điểm của giáo trình.
 
+Với quản trị viên, mã lời giải của toàn bộ bài thực hành, gợi ý, đáp án tự luyện và đáp án trắc nghiệm hiển thị sẵn, bao gồm bài kiểm tra. Mỗi đề thi có bảng đáp án đủ 20 câu. Các đáp án này hiện ngay khi mở bài, không yêu cầu điểm hay thao tác mở lời giải.
+
 Workflow đọc biến repository `FOUNDATIONS_API_ORIGIN` và build bản tích hợp từ repository `web-programming-knowledge-admin`. Trước khi xuất bản, `scripts/check-pages-build.mjs` kiểm tra artifact thật để chặn liên kết từ cổng học viên sang admin/dashboard. API ở localhost chỉ dùng cho phát triển. Không đặt mật khẩu quản trị, session token hoặc dữ liệu người học trong repository hay tài nguyên Pages.
 
 Kiểm tra tài khoản trên bản đã triển khai bằng lệnh sau. Lệnh này chủ động tạo một tài khoản có tiền tố `qa.sync.` để kiểm thử đăng ký, mật khẩu nhập lại, đăng nhập, lưu điểm qua UI, đồng bộ sang trình duyệt sạch, tải lại trang và đăng xuất; không chạy tự động trong CI.
