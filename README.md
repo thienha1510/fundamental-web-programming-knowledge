@@ -72,6 +72,8 @@ Dùng tài khoản quản trị hiện có để đăng nhập tại cổng họ
 
 Với quản trị viên, mã lời giải của toàn bộ bài thực hành, gợi ý, đáp án tự luyện và đáp án trắc nghiệm hiển thị sẵn, bao gồm bài kiểm tra. Mỗi đề thi có bảng đáp án đủ 20 câu. Các đáp án này hiện ngay khi mở bài, không yêu cầu điểm hay thao tác mở lời giải.
 
+Nút **Dùng lời giải** trong khung code của admin thay mã tất cả tệp bằng đáp án, lưu bản nháp và chạy kiểm tra ngay. Nút hoạt động trong cả bài học, bài kiểm tra và chế độ mở rộng; kết quả được chấm và đồng bộ như khi bấm **Chạy & kiểm tra**.
+
 Workflow đọc biến repository `FOUNDATIONS_API_ORIGIN` và build bản tích hợp từ repository `web-programming-knowledge-admin`. Trước khi xuất bản, `scripts/check-pages-build.mjs` kiểm tra artifact thật để chặn liên kết từ cổng học viên sang admin/dashboard. API ở localhost chỉ dùng cho phát triển. Không đặt mật khẩu quản trị, session token hoặc dữ liệu người học trong repository hay tài nguyên Pages.
 
 Kiểm tra tài khoản trên bản đã triển khai bằng lệnh sau. Lệnh này chủ động tạo một tài khoản có tiền tố `qa.sync.` để kiểm thử đăng ký, mật khẩu nhập lại, đăng nhập, lưu điểm qua UI, đồng bộ sang trình duyệt sạch, tải lại trang và đăng xuất; không chạy tự động trong CI.

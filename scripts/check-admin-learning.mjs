@@ -38,6 +38,7 @@ async function visibleSolution(page, task) {
   await expect(blocks).toHaveCount(Object.keys(task.starter).length);
   assert.deepEqual(await blocks.allTextContents(), Object.keys(task.starter).map(language => task.solution[language]));
   await expect(page.locator('.solution-button')).toBeHidden();
+  await expect(page.locator('.use-solution')).toBeVisible();
   assert.equal(await page.locator('.hint-list > li').count(), task.hints.length);
   const layout = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
     overflowing: [...document.querySelectorAll('main *')].filter(node => node.getBoundingClientRect().right > innerWidth + 1)
@@ -115,6 +116,42 @@ try {
   }
   const after = await (await context.request.get(origin + '/api/learner/progress')).json();
   assert.deepEqual(after.scores, {}, 'Opening all courses must not manufacture scores or completion');
+  const uses = [
+    { course: 'html-css', lesson: '01', width: 1280 },
+    { course: 'javascript', lesson: '01', width: 1280, expanded: true },
+    { course: 'postgresql', lesson: '01', width: 1280 },
+    { course: 'nextjs', lesson: '01', width: 1280 },
+    { course: 'javascript', exam: '1', width: 390 },
+    { course: 'postgresql', exam: '1', width: 390 },
+  ];
+  for (const use of uses) {
+    const task = use.exam ? examFor(use.course, use.exam).tasks[0] : practicesFor(use.course, use.lesson)[0];
+    const route = use.course + (use.exam ? '/test/' + use.exam : '/' + use.lesson);
+    const key = use.exam ? route + '/1' : route + '/' + task.id + '/' + (task.revision ?? 1);
+    await page.setViewportSize({ width: use.width, height: 900 });
+    await page.goto(base + '#/' + route);
+    await page.locator(use.exam ? '[data-exam-task="0"]' : '[data-task="0"]').click();
+    const languages = Object.keys(task.starter);
+    if (languages.length > 1) await page.locator('[data-file="' + languages.at(-1) + '"]').click();
+    await page.locator('.lab textarea').fill('/* draft before using the answer */');
+    if (use.expanded) await page.locator('.lab-expand').click();
+    const saved = page.waitForResponse(response => response.url().endsWith('/api/learner/progress') &&
+      response.request().method() === 'POST' && response.request().postDataJSON()?.scores?.some(score => score.key === key && score.value === 100), { timeout: 45000 });
+    await page.locator('.use-solution').click();
+    await expect(page.locator('.lab-score strong')).toHaveText('100%', { timeout: 45000 });
+    assert.equal((await saved).status(), 200);
+    await expect(page.locator('.use-solution')).toBeEnabled();
+    for (const language of languages) {
+      await page.locator('[data-file="' + language + '"]').click();
+      await expect(page.locator('.lab textarea')).toHaveValue(task.solution[language]);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (use.expanded) await page.locator('.lab-close').click();
+  }
+  await page.reload();
+  await expect(page.locator('.exam-form')).toBeVisible();
+  await page.locator('[data-exam-task="0"]').click();
+  await expect(page.locator('.lab textarea')).toHaveValue(examFor('postgresql', '1').tasks[0].solution.sql);
   await page.locator('#account-trigger').click();
   await expect(page.locator('#account-heading')).toHaveText('Tài khoản quản trị');
   await expect(page.locator('#account-access')).toContainText('Đã mở toàn bộ bài học và bài kiểm tra');
@@ -141,6 +178,7 @@ try {
   await expect(learnerPage.locator('#guided-lab')).toBeVisible();
   await expect(learnerPage.locator('.lab-solution')).toBeHidden();
   await expect(learnerPage.locator('.solution-button')).toBeHidden();
+  assert.equal(await learnerPage.locator('.use-solution').count(), 0);
   assert.equal(await learnerPage.locator('.lesson-quiz-answer, .book-answer').count(), 0);
   assert.equal(await learnerPage.locator('.book-exercises details[open]').count(), 0);
   const completed = {};
@@ -154,10 +192,11 @@ try {
   await expect(learnerPage.locator('.exam-form')).toBeVisible();
   assert.equal(await learnerPage.locator('.admin-exam-answers, .exam-question-answer').count(), 0);
   await expect(learnerPage.locator('.lab-solution')).toBeHidden();
+  assert.equal(await learnerPage.locator('.use-solution').count(), 0);
   assert.equal((await learnerContext.request.post(origin + '/api/auth/admin/login', { data: learner })).status(), 401);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ adminRoutes: checked, modelSolutions: solutions, viewports: [1280, 390], emptyScoresPreserved: true,
-    learnerGates: 'preserved', logout: 'passed', errors }));
+    useSolution: uses.length, draftReload: 'passed', learnerGates: 'preserved', logout: 'passed', errors }));
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

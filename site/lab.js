@@ -39,6 +39,7 @@ function shell(exercise, languages, revealAnswers) {
       limit + '"></textarea></div></div><div class="editor-status">' +
       '<span class="editor-position">Dòng 1, cột 1</span><span class="editor-shortcut">Ctrl / ⌘ + Enter để chạy</span></div>' +
       '<footer><button type="button" class="button button-primary run-button">' + icon('play') + 'Chạy &amp; kiểm tra</button>' +
+      (revealAnswers ? '<button type="button" class="button button-secondary use-solution" title="Thay mã của tất cả tệp bằng lời giải và chạy kiểm tra">Dùng lời giải</button>' : '') +
       '<button type="button" class="button button-secondary reset-button">' + icon('reset') + 'Đặt lại mã</button></footer>' +
     '</section><section class="lab-output" aria-label="Kết quả bài tập">' +
       '<header><span>Kết quả</span><div class="view-buttons" role="group" aria-label="Chế độ xem">' +
@@ -475,6 +476,30 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   runButton.addEventListener('click', () => {
     clearTimeout(previewTimer);
     run(true);
+  });
+  const useSolution = container.querySelector('.use-solution');
+  useSolution?.addEventListener('click', async () => {
+    clearTimeout(previewTimer);
+    generation++;
+    runController?.abort();
+    for (const name of languages) draft[name] = exercise.solution[name];
+    editingStarted = true;
+    fileViews.clear();
+    showDraft();
+    save(snapshot());
+    pendingScore();
+    setView('actual');
+    setMessage('Đang chạy lời giải…');
+    useSolution.disabled = true;
+    useSolution.setAttribute('aria-busy', 'true');
+    try {
+      await run(true);
+    } finally {
+      if (!signal.aborted) {
+        useSolution.disabled = false;
+        useSolution.removeAttribute('aria-busy');
+      }
+    }
   });
   container.querySelector('.reset-button').addEventListener('click', () => {
     generation++;
