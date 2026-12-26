@@ -1,3 +1,4 @@
+import { trackRubric } from './tracks/index.js';
 import { courses } from './curriculum.js';
 import { passingScore, practicesFor } from './practices.js';
 import { examFor, examPassed, readExamRecord } from './exams.js';
@@ -26,8 +27,17 @@ const progressDialog = document.querySelector('#progress-dialog');
 const themeToggle = document.querySelector('#theme-toggle');
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
-const icons = { 'html-css': '</>', javascript: 'JS', nextjs: 'N', nodejs: '⟶', postgresql: 'SQL' };
+const icons = { 'html-css': '</>', javascript: 'JS', nextjs: 'N', nodejs: '⟶', postgresql: 'PG', csharp: 'C#', cpp: 'C++', java: 'JV', sql: 'SQL' };
 const heroInfo = {
+  csharp: { title: 'C#', summary: 'Làm quen .NET, viết chương trình console, luyện đệ quy, OOP và dữ liệu.', file: 'Program.cs',
+    result: '10', code: 'static int SumTo(int n) {\n  if (n == 0) return 0;\n  return n + SumTo(n - 1);\n}\nConsole.WriteLine(SumTo(4));' },
+  cpp: { title: 'C++', summary: 'Biên dịch với GCC, sử dụng STL, học thuật toán và quản lý tài nguyên.', file: 'main.cpp',
+    result: '3 phần tử', code: 'std::vector<int> scores{9, 6, 8};\nstd::sort(scores.begin(), scores.end());\nstd::cout << scores.size();' },
+  java: { title: 'Java', summary: 'Học JDK, lớp và interface, collection, thuật toán và ứng dụng console.', file: 'Main.java',
+    result: 'Đã thêm một việc', code: 'Queue<String> tasks = new ArrayDeque<>();\ntasks.add("Luyện Java");\nSystem.out.println(tasks.remove());' },
+  sql: { title: 'SQL', summary: 'Luyện truy vấn từ SELECT đến JOIN, hàm cửa sổ, cây đệ quy và báo cáo dữ liệu.', file: 'query.sql',
+    result: 'Thống kê theo khóa', code: 'SELECT course_id, COUNT(*) AS total\nFROM enrollments\nGROUP BY course_id\nORDER BY course_id;' },
+
   'html-css': {
     title: 'HTML & CSS',
     summary: 'Từ trang web đầu tiên đến giao diện thích ứng. Học cách viết HTML có ngữ nghĩa, tạo bố cục bằng CSS và kiểm tra kết quả ngay trong trình duyệt.',
@@ -491,7 +501,7 @@ function showExam(course, exam, signal) {
   const record = state.exams.get(key) ?? readExamRecord();
   main.innerHTML = examMarkup({
     title: exam.title,
-    rubric: projectRubrics[course.id],
+    rubric: projectRubrics[course.id] ?? trackRubric(course.id),
     track: course.short,
     courseHref: href(course),
     previousHref: href(course, exam.lessons.at(-1)),

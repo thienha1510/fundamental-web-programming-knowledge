@@ -21,7 +21,9 @@ function outputLayer(visual, name, label) {
 
 function shell(exercise, languages, revealAnswers) {
   const visual = exercise.kind === 'visual';
-  const note = visual ? 'Khung có kích thước cố định và chấm các vùng có nội dung. Hãy thử thay đổi rồi kéo để so hình.'
+  const note = exercise.native
+    ? 'Website kiểm tra các tiêu chí mã nguồn. Tải tệp và chạy trên máy để kiểm chứng kết quả bằng bộ biên dịch của ngôn ngữ.'
+    : visual ? 'Khung có kích thước cố định và chấm các vùng có nội dung. Hãy thử thay đổi rồi kéo để so hình.'
     : exercise.kind === 'sql' ? 'PostgreSQL chạy trong trình duyệt. Mỗi lượt dùng lại dữ liệu mẫu từ đầu và so tên cột, thứ tự, giá trị các hàng.'
     : exercise.kind === 'structure'
       ? 'Bài này kiểm tra cấu trúc tệp theo các tiêu chí của đề. Bạn có thể chạy dự án hoặc lệnh thật trong môi trường cục bộ.'
@@ -37,8 +39,9 @@ function shell(exercise, languages, revealAnswers) {
       '<div class="lab-text"><pre class="editor-highlight" aria-hidden="true"></pre>' +
       '<textarea aria-label="Mã bài tập" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="' +
       limit + '"></textarea></div></div><div class="editor-status">' +
-      '<span class="editor-position">Dòng 1, cột 1</span><span class="editor-shortcut">Ctrl / ⌘ + Enter để chạy</span></div>' +
-      '<footer><button type="button" class="button button-primary run-button">' + icon('play') + 'Chạy &amp; kiểm tra</button>' +
+      '<span class="editor-position">Dòng 1, cột 1</span><span class="editor-shortcut">Ctrl / ⌘ + Enter để kiểm tra</span></div>' +
+      '<footer><button type="button" class="button button-primary run-button">' + icon('play') +
+      (exercise.native ? 'Kiểm tra mã' : 'Chạy &amp; kiểm tra') + '</button>' +
       (revealAnswers ? '<button type="button" class="button button-secondary use-solution" title="Thay mã của tất cả tệp bằng lời giải và chạy kiểm tra">Dùng lời giải</button>' : '') +
       '<button type="button" class="button button-secondary reset-button">' + icon('reset') + 'Đặt lại mã</button></footer>' +
     '</section><section class="lab-output" aria-label="Kết quả bài tập">' +
@@ -66,6 +69,12 @@ function shell(exercise, languages, revealAnswers) {
       '<button type="button" class="button button-secondary solution-button" hidden aria-expanded="false">Xem mã lời giải</button></div>' +
     '</div></section></div>' +
     '<p class="practice-note">' + note + '</p>' +
+    (exercise.native ? '<details class="practice-hint native-run"><summary>Chạy trên máy và đối chiếu</summary>' +
+      '<p>Lưu mã trong thư mục học đã tạo ở bài 01. Khi dùng C#, đặt Program.cs cạnh tệp .csproj.</p>' +
+      (exercise.native.prepare ? '<p>' + escapeHTML(exercise.native.prepare) + '</p>' : '') +
+      '<button type="button" class="button button-secondary native-download">Tải ' + escapeHTML(exercise.filename) + '</button>' +
+      codeBlock('PowerShell · Lệnh chạy', exercise.native.cli) +
+      codeBlock('Các dòng mong đợi', exercise.native.expected) + '</details>' : '') +
     (exercise.revision ? '<p class="practice-note">Bài này đã cập nhật hợp đồng đầu vào. Nếu bản nháp cũ còn khai báo export/loadLessons không nhận URL, sao chép để giữ lại rồi chọn Đặt lại mã và làm theo đề mới.</p>' : '') +
     (exercise.hints.length ? '<section class="hint-steps" aria-label="Gợi ý từng bước">' +
     '<div class="hint-head"><h5>' + icon('spark') + 'Gợi ý từng bước</h5><button type="button" class="button button-secondary next-hint"></button></div>' +
@@ -134,6 +143,14 @@ export function mountPractice(container, exercise, { stored, save, signal, notif
   const visual = exercise.kind === 'visual';
   container.innerHTML = shell(exercise, languages, revealAnswers);
   const editor = container.querySelector('textarea');
+  container.querySelector('.native-download')?.addEventListener('click', () => {
+    const file = URL.createObjectURL(new Blob([draft.js], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = file;
+    link.download = exercise.filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(file), 1000);
+  });
   const numbers = container.querySelector('.line-numbers');
   const syntax = container.querySelector('.editor-highlight');
   const editorPosition = container.querySelector('.editor-position');

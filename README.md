@@ -1,6 +1,6 @@
 # fundamental-web-programming-knowledge
 
-Website học lập trình web bằng tiếng Việt: năm giáo trình HTML/CSS, JavaScript, Next.js, Node.js và PostgreSQL, gồm 50 bài và 250 câu tự luyện có đáp án. Mỗi bài có trắc nghiệm, ba bài thực hành tương tác từ dễ đến khó và phần tự làm trên máy với kết quả mong đợi.
+Website học lập trình bằng tiếng Việt với chín giáo trình HTML/CSS, JavaScript, Next.js, Node.js, PostgreSQL, C#, C++, Java và SQL, gồm 90 bài và 450 câu tự luyện có đáp án. Mỗi bài có trắc nghiệm, ba bài thực hành tương tác từ dễ đến khó và phần tự làm trên máy với kết quả mong đợi.
 
 Học và làm bài thực hành trực tiếp trên website. Mã mẫu mở rộng nằm trong từng bài để đọc và đối chiếu; giao diện không yêu cầu tải dự án về máy. Các tệp trong `examples/` được giữ làm nguồn biên soạn và kiểm thử.
 
@@ -12,6 +12,8 @@ Học và làm bài thực hành trực tiếp trên website. Mã mẫu mở r�
 - Dùng **Ctrl+K** hoặc **⌘+K** để tìm bài. Có thể dùng phím mũi tên để chọn kết quả và Enter để mở bài.
 - Thanh mục lục trong bài hiển thị phần đang đọc. Dùng nút liên kết cạnh tiêu đề để chia sẻ bài.
 - Chuyển sáng hoặc tối ở thanh đầu trang. Chế độ hiển thị, bài đã lưu và lịch sử học được lưu trên trình duyệt.
+
+C#, C++ và Java chấm tiêu chí mã trên website. Tải bài từ khung thực hành để biên dịch và đối chiếu đầu ra cục bộ. SQL chạy qua PostgreSQL trong trình duyệt. CI biên dịch và chạy lời giải của ba giáo trình console.
 
 ## Chạy cục bộ
 
@@ -52,7 +54,7 @@ npm.cmd run test:interactions
 npm.cmd run test:projects
 ```
 
-`npm test` build site rồi chạy hồi quy bộ chấm, 260 ca JS, 29 lời giải SQL và kiểm tra 50 bài/ZIP. `test:site` dùng browser riêng, kiểm tra HTML/JS/SQL engine và giao diện 360/768/1280px sáng/tối. `test:projects` khởi tạo PostgreSQL 18 riêng trong `test-results/`, chạy migration/test HTTP, build Next production, UI đăng nhập/CRUD và persistence qua restart. Test này không dùng database của người học và cần binary embedded-postgres đúng nền tảng. Các lệnh tạo browser/server riêng, không mở profile trình duyệt của người dùng.
+`npm test` build site rồi chạy hồi quy bộ chấm, 260 ca JS, 65 lời giải SQL và kiểm tra 90 bài/ZIP. `test:site` dùng browser riêng, kiểm tra HTML/JS/SQL engine và giao diện 360/768/1280px sáng/tối. `test:projects` khởi tạo PostgreSQL 18 riêng trong `test-results/`, chạy migration/test HTTP, build Next production, UI đăng nhập/CRUD và persistence qua restart. Test này không dùng database của người học và cần binary embedded-postgres đúng nền tảng. Các lệnh tạo browser/server riêng, không mở profile trình duyệt của người dùng.
 
 Các ZIP được build từ `examples/`, bỏ node_modules, .next và tệp .env thật. Chỉ `.env.example` chứa giá trị mẫu được đưa vào ZIP. Ghi chú phiên bản và kiểm tra: [CONTENT-CHANGELOG.md](CONTENT-CHANGELOG.md).
 
@@ -64,11 +66,11 @@ Workflow trong `.github/workflows/static.yml` chạy khi đẩy lên `main`. Git
 
 ## Tài khoản và kết nối quản trị
 
-Mã nguồn có tích hợp hồ sơ học viên, điểm và hoạt động với backend `web-programming-knowledge-admin`. Khi backend phục vụ trang học ở `/learn/`, nó bật chế độ tài khoản bằng metadata `web-foundations-managed`; học viên phải đăng ký rồi đăng nhập. Nút **Tài khoản** cho xem họ tên, tên đăng nhập, trạng thái đồng bộ và đăng xuất. Dữ liệu cục bộ được tách theo tài khoản, điểm tốt nhất được gộp với kết quả trên server. Cổng học viên không có liên kết tới dashboard.
+Mã nguồn có tích hợp hồ sơ học viên, điểm và hoạt động với backend `web-programming-knowledge-admin`. Khi backend phục vụ trang học ở `/learn/`, nó bật chế độ tài khoản bằng metadata `web-foundations-managed`; học viên phải đăng ký rồi đăng nhập. Nút **Tài khoản** cho xem họ tên, tên đăng nhập, trạng thái đồng bộ và đăng xuất. Dữ liệu cục bộ được tách theo tài khoản, điểm tốt nhất được gộp với kết quả trên server. Khi danh mục server chưa có một giáo trình mới, điểm của giáo trình đó vẫn sử dụng được trên thiết bị. Cổng học viên không có liên kết tới dashboard.
 
 Bản GitHub Pages đã kết nối API Cloudflare công khai. Người chưa đăng nhập được chuyển đến cổng xác thực HTTPS để đăng ký hoặc đăng nhập, sau đó quay về đúng bài đang mở trên Pages. Đăng ký thành công yêu cầu đăng nhập riêng. Thông tin tài khoản, điểm bài học, bài kiểm tra và hoạt động được đồng bộ trên server; bản nháp và dấu trang vẫn lưu theo thiết bị. Nút **Tài khoản** hiển thị người đang học và cho phép đăng xuất.
 
-Dùng tài khoản quản trị hiện có để đăng nhập tại cổng học sẽ mở toàn bộ 50 bài học và 15 bài kiểm tra ngay. Hộp **Tài khoản** hiển thị chế độ quản trị. Điểm và trạng thái hoàn thành tiếp tục dựa trên bài thực sự đã làm. Tài khoản học viên thường học theo lộ trình và ngưỡng điểm của giáo trình.
+Dùng tài khoản quản trị hiện có để đăng nhập tại cổng học sẽ mở toàn bộ 90 bài học và 27 bài kiểm tra ngay. Hộp **Tài khoản** hiển thị chế độ quản trị. Điểm và trạng thái hoàn thành tiếp tục dựa trên bài thực sự đã làm. Tài khoản học viên thường học theo lộ trình và ngưỡng điểm của giáo trình.
 
 Với quản trị viên, mã lời giải của toàn bộ bài thực hành, gợi ý, đáp án tự luyện và đáp án trắc nghiệm hiển thị sẵn, bao gồm bài kiểm tra. Mỗi đề thi có bảng đáp án đủ 20 câu. Các đáp án này hiện ngay khi mở bài, không yêu cầu điểm hay thao tác mở lời giải.
 

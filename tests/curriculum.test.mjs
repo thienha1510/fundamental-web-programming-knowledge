@@ -6,12 +6,13 @@ import { courses } from '../site/curriculum.js';
 import { projectFiles } from '../site/vendor/project-files.js';
 import { projects } from '../site/study-resources.js';
 import { practicesFor } from '../site/practices.js';
+import { inspectStructure } from '../site/engines.js';
 import { examFor } from '../site/exams.js';
 const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
 const canonical = value => JSON.stringify(value, (_, item) => item && typeof item === 'object' && !Array.isArray(item)
   ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
-test('All 50 lessons have machine practice, an observable outcome, five self-checks and valid source paths', () => {
-  assert.equal(courses.flatMap(c => c.lessons).length, 50);
+test('All 90 lessons have machine practice, an observable outcome, five self-checks and valid source paths', () => {
+  assert.equal(courses.flatMap(c => c.lessons).length, 90);
   for (const c of courses) for (const l of c.lessons) {
     assert.equal(l.exercises.length, 5, c.id + '/' + l.id);
     assert.equal(practicesFor(c.id, l.id).length, 3);
@@ -48,4 +49,32 @@ test('All JS practice and exam model solutions satisfy their behavioral cases', 
     }
   }
   console.log('Behavioral JS cases:', count);
+});
+
+test('The new tracks have 20 distinct questions and two scored tasks at each level', () => {
+  for (const course of ['csharp', 'cpp', 'java', 'sql']) {
+    const questions = new Set();
+    for (const level of ['1', '2', '3']) {
+      const exam = examFor(course, level);
+      assert.equal(exam.questions.length, 20);
+      assert.deepEqual(exam.tasks.map(task => task.minimum), [95, 90]);
+      for (const question of exam.questions) {
+        assert.equal(new Set(question.choices).size, 3);
+        assert.ok(question.choices.every(Boolean));
+        questions.add(question.prompt);
+      }
+    }
+    assert.equal(questions.size, 60, course);
+  }
+});
+test('Native templates cannot pass and reference code meets the visible checklist', () => {
+  for (const course of courses.filter(c => ['csharp', 'cpp', 'java'].includes(c.id))) {
+    const tasks = [...course.lessons.flatMap(l => practicesFor(course.id, l.id)),
+      ...['1', '2', '3'].flatMap(level => examFor(course.id, level).tasks)];
+    for (const task of tasks) {
+      assert.ok(task.native.cli && task.native.expected, task.title);
+      assert.ok(inspectStructure(task.solution.js, task).every(result => result.passed), task.title);
+      assert.ok(inspectStructure(task.starter.js, task).some(result => !result.passed), task.title);
+    }
+  }
 });

@@ -1,3 +1,4 @@
+import { trackExam } from './tracks/index.js';
 import html from './exams/html.js';
 import javascript from './exams/javascript.js';
 import nextjs from './exams/next.js';
@@ -12,7 +13,8 @@ const banks = { 'html-css': html, javascript, nextjs, nodejs, postgresql };
 
 export function examFor(courseId, levelId) {
   const index = Number(levelId) - 1;
-  const lines = banks[courseId][index].split('\n');
+  const track = trackExam(courseId, index);
+  const lines = (track?.bank ?? banks[courseId][index]).split('\n');
   const hash = text => Array.from(text).reduce((value, character) =>
     Math.imul(value ^ character.codePointAt(0), 16777619), 2166136261) >>> 0;
   const slots = new Map(lines.map(line => ({ line, order: hash(line) }))
@@ -25,7 +27,7 @@ export function examFor(courseId, levelId) {
     choices.splice(slots.get(line), 0, correct);
     return { prompt, choices, solution: choices.indexOf(correct) };
   });
-  const tasks = practical[courseId][index].map((task, position) => ({
+  const tasks = (track?.tasks ?? practical[courseId][index]).map((task, position) => ({
     ...task, id: String(position + 1), minimum: taskMinimums[position],
     difficulty: position === 0 ? 'Trung bình' : 'Khó', assessment: true,
   }));

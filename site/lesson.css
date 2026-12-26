@@ -290,3 +290,5 @@
   .reading-body .setup-extensions { grid-template-columns: minmax(0, 1fr); }
   .setup-links a, .setup-jump { min-height: 44px; }
 }
+.native-run .button { margin-block: 8px; }
+.native-run .lesson-code + .lesson-code { margin-top: 8px; }

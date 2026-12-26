@@ -44,7 +44,7 @@ try {
       await expectPractice(page);
     }
   }
-  console.log('50 bài / 150 bài thực hành: chuyển bài, khung mã, so sánh và tệp nguồn hiển thị đúng.');
+  console.log('90 bài / 270 bài thực hành: chuyển bài, khung mã, so sánh và tệp nguồn hiển thị đúng.');
   await page.setViewportSize({width:360,height:900});
   for(const course of courses)for(const level of ['1','2','3']) {
     await page.goto(base+'#/'+course.id+'/test/'+level);
@@ -57,7 +57,7 @@ try {
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tràn đề thi '+course.id+'/'+level);
   }
-  console.log('15 đề thi / 30 bài thực hành: UI điện thoại, chuyển câu và chuyển bài đạt.');
+  console.log('27 đề thi / 54 bài thực hành: UI điện thoại, chuyển câu và chuyển bài đạt.');
   const summary=await page.evaluate(async()=>{
     const {courses}=await import('./curriculum.js');
     const {practicesFor}=await import('./practices.js');
@@ -120,7 +120,7 @@ try {
     await lockedPage.goto(base+'#/'+route);await lockedPage.locator('#locked-title').waitFor();await expectFooter(lockedPage);
   }
   await lockedContext.close();
-  console.log('Footer: 5 giáo trình, 50 bài học, 15 đề thi và trang đang khóa đều hiển thị đúng một footer chung.');
+  console.log('Footer: 9 giáo trình, 90 bài học, 27 đề thi và trang đang khóa đều hiển thị đúng một footer chung.');
 } finally {await browser?.close();server.kill();}
 
 async function expectPractice(page) {

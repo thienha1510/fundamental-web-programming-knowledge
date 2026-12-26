@@ -122,6 +122,10 @@ progress::-moz-progress-bar { background: var(--primary); }
 [data-track="javascript"] { --tile: #fbefca; --tile-ink: #6a4900; --cover-accent: #f4da87; }
 [data-track="nextjs"] { --tile: #e6e9f0; --tile-ink: #27394c; --cover-accent: #d2deff; }
 [data-track="nodejs"] { --tile: #d9edce; --tile-ink: #365b29; --cover-accent: #c7eea1; }
+[data-track="csharp"] { --tile: #e9dcf4; --tile-ink: #563269; --cover-accent: #e2c4f2; }
+[data-track="cpp"] { --tile: #d6ebf8; --tile-ink: #244e71; --cover-accent: #add8ff; }
+[data-track="java"] { --tile: #fbe2d4; --tile-ink: #753921; --cover-accent: #ffd1b7; }
+[data-track="sql"] { --tile: #d8eee7; --tile-ink: #245849; --cover-accent: #abe4d3; }
 [data-track="postgresql"] { --tile: #dcebef; --tile-ink: #245775; --cover-accent: #a7e1ef; }
 
 .hero { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0,1.15fr) minmax(235px,.85fr); align-items: center; gap: 23px; min-height: 352px; padding: clamp(29px,4vw,52px); border-radius: 24px; color: #fbfff5; background: radial-gradient(ellipse at 91% 82%,#234c36,transparent 60%), linear-gradient(132deg,#132e26,#10271f); box-shadow: var(--shadow); }

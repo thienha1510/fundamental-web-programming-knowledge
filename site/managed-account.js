@@ -1,3 +1,5 @@
+import { extraCourses } from './tracks/index.js';
+
 const enabled = document.querySelector('meta[name="web-foundations-managed"]') !== null;
 const pages = document.querySelector('meta[name="wf-pages-api"]') !== null;
 const transport = pages ? () => import('./admin/assets/pages-session.js') : null;
@@ -14,7 +16,7 @@ async function request(url, options) {
     else location.replace(accessUrl());
     throw new DOMException('Phiên học đã thay đổi.', 'AbortError');
   }
-  if (!response.ok) throw new Error('Không kết nối được hệ thống học tập.');
+  if (!response.ok) throw Object.assign(new Error('Không kết nối được hệ thống học tập.'), { status: response.status });
   return response.json();
 }
 
@@ -37,6 +39,17 @@ export async function managedAccount() {
   }
   const known = new Map(Object.entries(data.scores));
   const queued = new Map();
+  const addedTracks = new Set(extraCourses.map(course => course.id));
+  const localTracks = new Set();
+  const trackOf = key => key.split('/')[0];
+
+  function keepLocal(track) {
+    localTracks.add(track);
+    for (const key of queued.keys()) {
+      if (trackOf(key) === track) queued.delete(key);
+    }
+    if (pendingView && trackOf(pendingView) === track) pendingView = null;
+  }
   let pendingView;
   let running;
   let retryTimer;
@@ -59,9 +72,22 @@ export async function managedAccount() {
       try {
         status.textContent = 'Đang đồng bộ điểm và hoạt động…';
         while (queued.size || pendingView) {
-          const scores = [...queued].map(([key, value]) => ({ key, value }));
-          if (scores.length) {
-            await post('/api/learner/progress', { scores });
+          const batches = new Map();
+          for (const [key, value] of queued) {
+            const track = trackOf(key);
+            const group = addedTracks.has(track) ? track : '';
+            const items = batches.get(group) ?? [];
+            items.push({ key, value });
+            batches.set(group, items);
+          }
+          for (const [track, scores] of batches) {
+            try {
+              await post('/api/learner/progress', { scores });
+            } catch (error) {
+              if (!track || error.status !== 400) throw error;
+              keepLocal(track);
+              continue;
+            }
             for (const { key, value } of scores) {
               known.set(key, value);
               if (queued.get(key) === value) queued.delete(key);
@@ -69,11 +95,19 @@ export async function managedAccount() {
           }
           if (pendingView) {
             const step = pendingView;
-            await post('/api/learner/activity', { step });
+            try {
+              await post('/api/learner/activity', { step });
+            } catch (error) {
+              const track = trackOf(step);
+              if (!addedTracks.has(track) || error.status !== 400) throw error;
+              keepLocal(track);
+            }
             if (pendingView === step) pendingView = null;
           }
         }
-        status.textContent = 'Điểm và hoạt động đã được đồng bộ.';
+        status.textContent = localTracks.size
+          ? 'Tiến độ ở giáo trình mới được lưu trên thiết bị này trong khi danh mục máy chủ chờ cập nhật.'
+          : 'Điểm và hoạt động đã được đồng bộ.';
         delay = 2_000;
         return true;
       } catch {
@@ -99,10 +133,12 @@ export async function managedAccount() {
     storageId: data.profile,
     flush,
     save(key, value) {
+      if (localTracks.has(trackOf(key))) return;
       const best = queued.get(key) ?? known.get(key) ?? -1;
       if (value > best) queued.set(key, value);
     },
     visit(step) {
+      if (localTracks.has(trackOf(step))) return;
       pendingView = step;
       flush();
     },

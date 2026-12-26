@@ -1,3 +1,4 @@
+import { trackTasks } from './tracks/index.js';
 import { practiceFor as original } from './practice-legacy.js';
 import { legacy } from './labs/author.js';
 import html from './labs/html.js';
@@ -57,7 +58,7 @@ const followUps = {
 };
 
 export function practicesFor(course, lesson) {
-  return (tracks[course]?.[Number(lesson) - 1] ?? []).map((task, index) => {
+  return (tracks[course]?.[Number(lesson) - 1] ?? trackTasks(course, Number(lesson) - 1) ?? []).map((task, index) => {
     const difficulty = practiceLevels[index];
     const id = task === legacy ? 'legacy' : String(index + 1);
     const checks = course === 'postgresql' ? sqlChecks[lesson]?.[id] : undefined;

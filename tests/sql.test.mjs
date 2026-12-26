@@ -7,7 +7,7 @@ import { examFor } from '../site/exams.js';
 import { sqlMatch } from '../site/engines.js';
 const seed = fs.readFileSync(new URL('../site/sql-worker.js', import.meta.url), 'utf8').match(/const seed = `([\s\S]*?)`;/)[1];
 test('All PostgreSQL model solutions return the expected data from fresh seed', async () => {
-  const tasks = [...Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')).flatMap(id=>practicesFor('postgresql',id)), ...['1','2','3'].flatMap(id=>examFor('postgresql',id).tasks)];
+  const tasks = ['postgresql', 'sql'].flatMap(course => [...Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')).flatMap(id=>practicesFor(course,id)), ...['1','2','3'].flatMap(id=>examFor(course,id).tasks)]);
   let count = 0;
   for (const task of tasks.filter(t=>t.kind==='sql')) {
     const db = new PGlite();

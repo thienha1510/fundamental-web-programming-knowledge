@@ -200,6 +200,14 @@ export function inspectStructure(source, exercise) {
     }
   }
   if (exercise.filename?.endsWith('.txt')) source = normalizeTerminal(source);
+  if (exercise.format === 'native') {
+    source = source.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
+      token => token.startsWith('/') ? token.replace(/[^\n]/g, ' ') : token);
+    if (/\bthrow\s+(?:new\s+)?(?:std::logic_error|NotImplementedException|UnsupportedOperationException)\("TODO"\)/.test(source)) {
+      return [{ label: 'Thay phần TODO trong hàm bằng lời giải trước khi kiểm tra.', passed: false }];
+    }
+  }
+
   // Remove parser-identified comments without accidentally removing URL strings.
   if (analysis) {
     for (const comment of [...analysis.comments].reverse()) source = source.slice(0, comment.start) +

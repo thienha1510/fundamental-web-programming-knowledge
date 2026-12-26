@@ -1,3 +1,4 @@
+import { trackQuiz } from './tracks/index.js';
 const bank = {
   'html-css': [
     ['Thẻ nào đặt tên xuất hiện trên tab trình duyệt?', '<title>', '<h1>', '<body>', 'Title thuộc head và đặt tên tài liệu. H1 là tiêu đề chính hiển thị trong nội dung.'],
@@ -62,7 +63,7 @@ const bank = {
 };
 
 export function quizFor(course, lesson) {
-  const item = bank[course]?.[Number(lesson) - 1];
+  const item = bank[course]?.[Number(lesson) - 1] ?? trackQuiz(course, Number(lesson) - 1);
   if (!item) return null;
   const [question, solution, wrongA, wrongB, explanation] = item;
   const choices = [solution, wrongA, wrongB];

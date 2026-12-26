@@ -29,6 +29,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: node scripts/check-native.mjs
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:site

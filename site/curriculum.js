@@ -1,3 +1,4 @@
+import { extraCourses } from './tracks/index.js';
 import { applicationSetupFor, setupFor } from './setup-guides.js';
 import { enrichCourses } from './self-study.js';
 
@@ -6586,3 +6587,4 @@ export const courses = [
 ];
 
 enrichCourses(courses);
+courses.push(...extraCourses);
